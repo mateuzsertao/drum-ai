@@ -79,7 +79,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visibl
 .knob{position:relative;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:12px;min-width:0}
 .knob svg{width:100%;height:auto;display:block}
 .kwrap{position:relative;max-width:150px;margin:0 auto}
-.khit{position:absolute;left:10%;top:10%;width:80%;height:80%;border-radius:50%;touch-action:none;cursor:grab}
+.khit{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:grab}
 .kbody{fill:url(#kg);stroke:#000;stroke-width:1.5}
 .kknurl{fill:none;stroke:#3b3b40;stroke-width:5;stroke-dasharray:1.5 2.2}
 .kpt line{stroke:#f4f0e6;stroke-width:4.2;stroke-linecap:round}
@@ -1210,8 +1210,8 @@ function makeKnob(host,o){
   hit.addEventListener('pointermove',e=>{
     if(!down||e.pointerId!==pid) return;
     const dx=e.clientX-sx, dy=sy-e.clientY;
-    if(!active){ if(Math.hypot(dx,dy)<4) return; active=true; }   // toque simples não muda nada
-    setT(st+(dx+dy)/(e.pointerType==='mouse'?220:200),true);       // qualquer direção gira: direita/cima aumenta
+    if(!active){ if(Math.hypot(dx,dy)<3) return; active=true; }   // toque simples não muda nada
+    setT(st+(dx+dy)/(e.pointerType==='mouse'?200:(n?Math.max(80,n*16):130)),true);       // qualquer direção gira: direita/cima aumenta
   });
   const end=()=>{ down=false; active=false; };
   hit.addEventListener('pointerup',end); hit.addEventListener('pointercancel',end); hit.addEventListener('lostpointercapture',end);
