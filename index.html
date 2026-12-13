@@ -127,10 +127,14 @@ details.card summary{cursor:pointer;font-weight:600;min-height:32px}
 #topbar #status{flex:1;text-align:left;min-width:0}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
 .btn.on{background:var(--amber);color:#1a1405;border-color:var(--amber)}
+#layerText{flex:1;min-width:180px}
+.bbtns{display:flex;gap:8px;flex-wrap:wrap}
 #btnLock.holding{background:var(--red);border-color:var(--red)}
 body.locked .wrap>*:not(#topbar):not(#layerBanner){pointer-events:none}
-.banner{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#3a2a0a;border:1px solid var(--amber);color:var(--amber);border-radius:10px;padding:10px 12px;font:13px var(--mono)}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#3a2a0a;border:1px solid var(--amber);color:var(--amber);border-radius:10px;padding:10px 12px;font:13px var(--mono)}
 .layerbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 2px;font:600 10px var(--cond);letter-spacing:.08em;color:#cfcac0;min-width:54px;min-height:44px}
+[data-ctrl]{position:relative}
+[data-ctrl].mapped::after{content:attr(data-map);position:absolute;top:-2px;right:0;font:700 9px var(--mono);background:#72d28f;color:#06210f;border-radius:4px;padding:1px 4px;pointer-events:none;z-index:3}
 body.layer [data-ctrl]{outline:2px dashed #ffc24a;outline-offset:3px}
 body.layer [data-ctrl].mapped{outline-color:#72d28f}
 body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(255,194,74,.7)}
@@ -162,7 +166,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
 
 <div class="wrap">
   <div id="topbar"><div id="status">MIDI desligado</div><button class="btn sm" id="btnLock" aria-label="Travar a tela">Travar tela</button></div>
-  <div class="banner" id="layerBanner" hidden></div>
+  <div class="banner" id="layerBanner" hidden><span id="layerText"></span><div class="bbtns"><button class="btn sm" id="btnLayerCancel" hidden>Cancelar</button><button class="btn sm primary" id="btnLayerExit">Sair do MIDI Layer</button></div></div>
 
   <div class="card" id="boot">
     <p>O navegador só libera o som depois de um toque. Toque no botão, aceite a permissão de MIDI e comece a tocar.</p>
@@ -238,6 +242,9 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
   <details class="card" id="layerCard">
     <summary>MIDI Layer: controlar o painel pelo teclado</summary>
     <p class="note">Toque em MIDI LAYER no painel, toque no knob ou botão da tela e mexa no controle do teclado. A ligação fica guardada. Com o MIDI Layer desligado, os controles respondem ao teclado.</p>
+    <div class="st" id="midiMon" style="font:12px var(--mono);color:var(--dim);margin-top:8px">Último MIDI recebido: nenhum</div>
+    <label class="zrow" style="gap:8px;font-size:13px;color:var(--dim)"><input type="checkbox" id="multiMap" style="width:20px;height:20px;accent-color:var(--red)"> Mapear vários controles em sequência (senão o MIDI Layer sai sozinho depois de ligar um).</label>
+    <label class="zrow" style="gap:8px;font-size:13px;color:var(--dim)"><input type="checkbox" id="allowNotes" style="width:20px;height:20px;accent-color:var(--red)"> Permitir teclas (notas) como botão. Atenção: a nota deixa de tocar acorde.</label>
     <div class="maplist" id="mapList"></div>
     <div class="zrow"><button class="btn" id="btnMapClear">Limpar todas as ligações</button></div>
   </details>
@@ -603,7 +610,7 @@ const $=id=>document.getElementById(id);
 let ctx=null,master=null,comp=null,drumBus=null,bassBus=null,noiseBuf=null;
 const S={playing:false,bpm:100,g:0,s:0,pend:null,step:0,bar:0,next:0,swing:0,section:'A',fillMode:-1,manualFill:false,
   crashMode:'chord',chordChanged:false,chordKey:null,chord:null,lastCrashBar:-99,crashAfterFill:false,
-  autoTempo:true,autoStyle:false,smartOn:true,smart:60,autoSec:true,entry:'now',autoStop:8,dynamic:true,energy:0.6,velEma:80,
+  autoTempo:false,autoStyle:false,smartOn:true,smart:60,autoSec:true,entry:'now',autoStop:8,dynamic:true,energy:0.6,velEma:80,
   queue:[],lastOnsetMs:0,openHat:null,jump:0,skipCh10:true,midiIn:'all',drumVol:80,bassVol:65,plan:null,hot:0,cool:0,eHist:[]};
 const held=new Map();
 S.zoneMode='below'; S.split=59; S.learnSplit=false;
@@ -1072,6 +1079,7 @@ function onMidi(e){
   if(S.midiIn!=='all'&&e.target.id!==S.midiIn) return;
   const [s,d1,d2]=e.data, cmd=s&0xF0, ch=s&0x0F;
   const isCC=cmd===0xB0, isOn=cmd===0x90&&d2>0, isOff=cmd===0x80||(cmd===0x90&&d2===0);
+  if(isCC||isOn){ const m=$('midiMon'); if(m) m.textContent='Último MIDI recebido: '+(isCC?'CC '+d1+' = '+d2:'Nota '+d1+' vel '+d2)+' · canal '+(ch+1); }
   if((isCC||isOn||isOff)&&handleMapping(isCC?'cc':'note',ch,d1,isCC?d2:(isOn?d2:0),isOff)) return;
   if(S.skipCh10&&ch===9) return;
   if(cmd===0x90&&d2>0) noteOn(d1,d2,e.timeStamp||performance.now());
@@ -1204,10 +1212,11 @@ const bind=(id,key,conv=v=>v,ev='onchange')=>{ $(id)[ev]=e=>{ S[key]=conv(e.targ
 bind('dynamic','dynamic'); bind('autoSec','autoSec'); bind('skipCh10','skipCh10');
 bind('fillMode','fillMode',Number); bind('crashMode','crashMode'); bind('entry','entry'); bind('autoStop','autoStop',Number);
 bind('swing','swing',Number,'oninput'); bind('midiIn','midiIn');
-function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.g,s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,smartOn:S.smartOn,autoSec:S.autoSec,zoneMode:S.zoneMode,split:S.split,bpm:Math.round(S.bpm)})); }catch(e){} }
+function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.g,s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,smartOn:S.smartOn,autoSec:S.autoSec,zoneMode:S.zoneMode,split:S.split,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
 function load(){
   try{
     const p=JSON.parse(localStorage.getItem('bateristaPedal')||'null'); if(!p) return;
+    if(p.v!==2){ p.autoTempo=false; p.autoStyle=false; }
     Object.assign(S,p);
     if(!GENRES[S.g]) S.g=0;
     S.s=Math.min(S.s,GENRES[S.g].styles.length-1);
@@ -1255,16 +1264,34 @@ const ACT={
   styleNext:{n:'Estilo seguinte',run:()=>nudge('style',1)}, stylePrev:{n:'Estilo anterior',run:()=>nudge('style',-1)},
   genreNext:{n:'Gênero seguinte',run:()=>nudge('genre',1)}, genrePrev:{n:'Gênero anterior',run:()=>nudge('genre',-1)}
 };
-const layer={on:false,target:null,map:{},rev:{},last:{},msg:''};
+const layer={on:false,target:null,map:{},rev:{},last:{},msg:'',hint:'',tm:null,exitTm:null,multi:false,cleaned:0,allowNotes:false};
+function noteOkForButton(ch){ return ch===9||layer.allowNotes; }
 const mapText=m=>m?((m.type==='cc'?'CC ':'Nota ')+m.num+' · canal '+(m.ch+1)):'sem comando';
 function rebuildRev(){ layer.rev={}; for(const id in layer.map){ const m=layer.map[id]; layer.rev[m.type+':'+m.ch+':'+m.num]=id; } }
-function loadMap(){ try{ layer.map=JSON.parse(localStorage.getItem('drumAiMap')||'{}')||{}; }catch(e){ layer.map={}; } for(const id in layer.map) if(!ACT[id]) delete layer.map[id]; rebuildRev(); }
+function loadMap(){ try{ layer.allowNotes=localStorage.getItem('drumAiAllowNotes')==='1'; }catch(e){}
+  try{ layer.map=JSON.parse(localStorage.getItem('drumAiMap')||'{}')||{}; }catch(e){ layer.map={}; } let dirty=false;
+  for(const id in layer.map){
+    if(!ACT[id]){ delete layer.map[id]; dirty=true; }
+    else if((ACT[id].t==='knob'&&layer.map[id].type!=='cc')||(layer.map[id].type==='note'&&!noteOkForButton(layer.map[id].ch))){ delete layer.map[id]; dirty=true; layer.cleaned++; }
+  }
+  if(dirty) saveMap();
+  rebuildRev();
+}
 function saveMap(){ try{ localStorage.setItem('drumAiMap',JSON.stringify(layer.map)); }catch(e){} }
 function setBanner(){
   const b=$('layerBanner'); if(!layer.on){ b.hidden=true; return; } b.hidden=false;
-  b.textContent=layer.target?('Aguardando o controlador para: '+ACT[layer.target].n+'. Mexa no knob ou botão.'):(layer.msg||'MIDI LAYER ligado. Toque no controle da tela que quer ligar ao controlador.');
+  $('layerText').textContent=layer.target
+    ?('Aguardando o controlador para: '+ACT[layer.target].n+'. '+(ACT[layer.target].t==='knob'?'Mexa um knob ou fader do teclado.':'Aperte um botão, pad ou tecla do teclado.')+layer.hint)
+    :(layer.msg||'MIDI LAYER ligado. Toque no controle da tela que quer ligar ao controlador. Nada é ligado sem você escolher um controle.');
+  $('btnLayerCancel').hidden=!layer.target;
 }
-function markTargets(){ document.querySelectorAll('[data-ctrl]').forEach(el=>{ const id=el.dataset.ctrl; el.classList.toggle('sel',layer.on&&layer.target===id); el.classList.toggle('mapped',!!layer.map[id]); }); }
+function markTargets(){
+  document.querySelectorAll('[data-ctrl]').forEach(el=>{
+    const id=el.dataset.ctrl, m=layer.map[id];
+    el.classList.toggle('sel',layer.on&&layer.target===id); el.classList.toggle('mapped',!!m);
+    if(m) el.dataset.map=(m.type==='cc'?'CC':'N')+m.num; else delete el.dataset.map;
+  });
+}
 function renderMap(){
   const box=$('mapList'); box.innerHTML='';
   for(const id in ACT){
@@ -1279,29 +1306,42 @@ function renderMap(){
   }
 }
 function setLayer(on){
-  layer.on=on; layer.target=null; layer.msg='';
+  layer.on=on; layer.target=null; layer.msg=''; layer.hint=''; clearTimeout(layer.tm); clearTimeout(layer.exitTm);
   document.body.classList.toggle('layer',on); $('layerLed').classList.toggle('on',on); $('btnLayer').setAttribute('aria-pressed',on?'true':'false');
   if(on) $('layerCard').open=true;
   markTargets(); setBanner(); renderMap();
 }
-function pickTarget(id){ if(!layer.on) setLayer(true); layer.target=(layer.target===id?null:id); layer.msg=''; markTargets(); setBanner(); renderMap(); }
+function pickTarget(id){
+  if(!layer.on) setLayer(true);
+  clearTimeout(layer.tm); clearTimeout(layer.exitTm); layer.hint='';
+  layer.target=(layer.target===id?null:id); layer.msg='';
+  if(layer.target){ layer.tm=setTimeout(()=>{ if(layer.target===id){ layer.target=null; layer.msg='Tempo esgotado, nenhuma ligação foi criada.'; markTargets(); setBanner(); renderMap(); } },15000); }
+  markTargets(); setBanner(); renderMap();
+}
 function assign(id,m){
   const key=m.type+':'+m.ch+':'+m.num, other=layer.rev[key];
   if(other&&other!==id) delete layer.map[other];
-  layer.map[id]=m; rebuildRev(); saveMap(); layer.target=null;
-  layer.msg='Ligado: '+ACT[id].n+' ← '+mapText(m)+'. Escolha outro controle ou desligue o MIDI LAYER.';
+  layer.map[id]=m; rebuildRev(); saveMap(); layer.target=null; layer.hint=''; clearTimeout(layer.tm);
+  const done='Ligado: '+ACT[id].n+' ← '+mapText(m)+'.';
+  $('midiMon').textContent=done;
+  layer.msg=layer.multi?(done+' Escolha outro controle ou toque em Sair do MIDI Layer.'):(done+' Saindo do MIDI Layer…');
   markTargets(); setBanner(); renderMap();
+  if(!layer.multi){ clearTimeout(layer.exitTm); layer.exitTm=setTimeout(()=>{ setLayer(false); },2200); }
 }
 function fire(id,type,val,off){
   const a=ACT[id]; if(!a) return;
-  if(a.t==='knob'){ if(!off) a.k().setNorm(val/127); return; }
+  if(a.t==='knob'){ if(type==='cc') a.k().setNorm(val/127); return; }
   if(type==='cc'){ const prev=layer.last[id]||0; layer.last[id]=val; if(val>=64&&prev<64) a.run(); }
   else if(!off) a.run();
 }
 function handleMapping(type,ch,num,val,off){
   const key=type+':'+ch+':'+num;
   if(layer.on){
-    if(layer.target&&!off){ assign(layer.target,{type,ch,num}); return true; }
+    if(layer.target&&!off){
+      if(ACT[layer.target].t==='knob'&&type!=='cc'){ layer.hint=' Esse controle precisa de um knob ou fader do teclado (CC), não de uma tecla.'; setBanner(); return true; }
+      if(type==='note'&&!noteOkForButton(ch)){ layer.hint=' Teclas de música não podem ligar botões, para não atrapalhar o acorde. Use um pad (canal 10) ou um botão que envie CC.'; setBanner(); return true; }
+      assign(layer.target,{type,ch,num}); return true;
+    }
     return layer.rev[key]!==undefined;
   }
   const id=layer.rev[key]; if(id===undefined) return false;
@@ -1317,6 +1357,12 @@ for(const ev of ['pointerdown','click','dblclick']){
 }
 document.addEventListener('wheel',e=>{ if(layer.on&&e.target.closest&&e.target.closest('[data-ctrl]')){ e.stopPropagation(); e.preventDefault(); } },{capture:true,passive:false});
 $('btnLayer').onclick=()=>setLayer(!layer.on);
+$('btnLayerExit').onclick=()=>setLayer(false);
+$('btnLayerCancel').onclick=()=>{ clearTimeout(layer.tm); layer.target=null; layer.hint=''; layer.msg='Cancelado. Nenhuma ligação foi criada.'; markTargets(); setBanner(); renderMap(); };
+$('multiMap').onchange=e=>{ layer.multi=e.target.checked; };
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&layer.on) setLayer(false); });
+$('allowNotes').checked=layer.allowNotes;
+$('allowNotes').onchange=e=>{ layer.allowNotes=e.target.checked; try{ localStorage.setItem('drumAiAllowNotes',layer.allowNotes?'1':'0'); }catch(_){} };
 $('mapList').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.learn) pickTarget(b.dataset.learn);
@@ -1364,7 +1410,7 @@ lockBtn.addEventListener('pointerdown',()=>{
 load(); boot();
 setBpm(S.bpm); K.genre.set(S.g); K.style.setDetents(GENRES[S.g].styles.length,S.s); K.smart.set(S.smart); K.bass.set(S.bassVol); K.drums.set(S.drumVol);
 setLed('ldAutoTempo',S.autoTempo); setLed('ldAutoStyle',S.autoStyle); setLed('ldSmart',S.smartOn);
-buildSteps(); updateLCD(); loadMap(); renderMap(); markTargets(); renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
+buildSteps(); updateLCD(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
 </script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
