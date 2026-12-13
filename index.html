@@ -77,7 +77,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visibl
 .krow.top{grid-template-columns:1fr 1.3fr 1fr}
 .krow.bot{grid-template-columns:1fr 1fr 1fr}
 .knob{position:relative;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:12px;min-width:0}
-.knob svg{width:100%;height:auto;display:block;max-width:150px;margin:0 auto}
+.knob svg{width:100%;height:auto;display:block}
+.kwrap{position:relative;max-width:150px;margin:0 auto}
+.khit{position:absolute;left:10%;top:10%;width:80%;height:80%;border-radius:50%;touch-action:none;cursor:grab}
 .kbody{fill:url(#kg);stroke:#000;stroke-width:1.5}
 .kknurl{fill:none;stroke:#3b3b40;stroke-width:5;stroke-dasharray:1.5 2.2}
 .kpt line{stroke:#f4f0e6;stroke-width:4.2;stroke-linecap:round}
@@ -278,6 +280,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
   <details class="card" id="layerCard">
     <summary>MIDI Layer: controlar o painel pelo teclado</summary>
     <p class="note">Toque em MIDI LAYER no painel, toque no knob ou botão da tela e mexa no controle do teclado. A ligação fica guardada. Com o MIDI Layer desligado, os controles respondem ao teclado.</p>
+    <div class="st" id="chgLog" style="font:12px var(--mono);color:var(--dim);margin-top:8px">Última troca de ritmo: nenhuma</div>
     <div class="st" id="midiMon" style="font:12px var(--mono);color:var(--dim);margin-top:8px">Último MIDI recebido: nenhum</div>
     <label class="zrow" style="gap:8px;font-size:13px;color:var(--dim)"><input type="checkbox" id="multiMap" style="width:20px;height:20px;accent-color:var(--red)"> Mapear vários controles em sequência (senão o MIDI Layer sai sozinho depois de ligar um).</label>
     <label class="zrow" style="gap:8px;font-size:13px;color:var(--dim)"><input type="checkbox" id="allowNotes" style="width:20px;height:20px;accent-color:var(--red)"> Permitir teclas (notas) como botão. Atenção: a nota deixa de tocar acorde.</label>
@@ -962,7 +965,7 @@ async function restoreSf(){
 function start(atTime){
   initAudio(); if(ctx.state!=='running') ctx.resume();
   if(S.playing) return;
-  S.playing=true; S.step=0; S.bar=0; S.plan=null; S.chordChanged=false;
+  S.playing=true; S.step=0; S.bar=0; S.plan=null; S.chordChanged=false; S.chgPending=false;
   S.lastCrashBar=-99; S.crashAfterFill=false; S.queue=[]; S.hot=0; S.cool=0; S.eHist=[];
   S.next=Math.max(atTime||0,ctx.currentTime+0.03); S.t0=S.next;
   clearInterval(schedTimer); schedTimer=setInterval(scheduler,25);
@@ -991,7 +994,7 @@ function onBarStart(){
   if(S.pend){ S.g=S.pend.g; S.s=S.pend.s; S.pend=null; buildSteps(); syncKnobs(); }
   if(S.autoStyle&&S.bar>0&&S.bar%4===0){
     const key=AUTO_STYLE.find(a=>S.bpm<a[0])[1], loc=locate(key);
-    if(loc&&styleKey()!==key){ S.pend=loc; }
+    if(loc&&styleKey()!==key){ S.pend=loc; const c=$('chgLog'); if(c) c.textContent='Última troca de ritmo: '+key+' · AUTO RITMO às '+new Date().toLocaleTimeString('pt-BR'); }
   }
   S.energy=S.energy*0.4+computeEnergy()*0.6;
   S.eHist.push(S.energy); if(S.eHist.length>4) S.eHist.shift();
@@ -1013,7 +1016,9 @@ function scheduleStep(){
   if(st.sw&&S.step%2===1) t+=stepDur*(S.swing/100)*0.33;
   const mv=S.dynamic?(0.55+0.6*S.energy):0.9;
   const jit=()=>(Math.random()-0.5)*0.006;
-  const hit=(name,v)=>playDrum(name,t+jit(),Math.min(1.2,v*mv*(1+(Math.random()-0.5)*0.12)));
+  const arc=S.smartOn?[1.04,0.93,0.97,1.06][S.bar%4]:1;          // curva de 4 compassos: abre forte, respira, cresce no fim
+  const lay={snare:0.007,rim:0.007,crash:0,kick:-0.002}, humAmt=S.smartOn?S.smart/100:0.3;
+  const hit=(name,v)=>playDrum(name,t+jit()+(lay[name]||0)*humAmt+(Math.random()-0.5)*0.008*humAmt,Math.min(1.25,v*mv*arc*(1+(Math.random()-0.5)*(0.12+0.18*humAmt))));
   const plan=S.plan;
   if(S.step===0&&S.bar>=0){
     let crash=false;
@@ -1024,8 +1029,19 @@ function scheduleStep(){
     if(crash){ S.lastCrashBar=S.bar; hit('crash',1); }
     S.chordChanged=false;
   }
-  for(const e of plan.drums[S.step]) hit(e.n,e.v);
-  const be=plan.bass[S.step];
+  const onB=S.step%Math.round(spb)===0;
+  const chg=S.chgPending&&onB&&S.chord;                           // acorde acabou de mudar: a banda reage na próxima batida
+  if(chg){ S.chgPending=false; if(S.smartOn&&S.smart>0) S.chgAcc=1; }
+  const ds=plan.drums[S.step].slice();
+  if(chg&&S.smartOn&&S.smart>0){
+    const boost=1+0.28*(S.smart/100);
+    ds.forEach(e=>{ if(e.n==='kick'||e.n==='snare') e.v=Math.min(1.15,e.v*boost); });
+    if(!ds.some(e=>e.n==='kick')) ds.push({n:'kick',v:0.85});
+    if(S.step!==0&&S.energy>0.45&&Math.random()<0.5*(S.smart/100)) ds.push({n:'crash',v:0.55});
+  }
+  for(const e of ds) hit(e.n,e.v);
+  let be=plan.bass[S.step];
+  if(chg&&!be&&S.bassVol>0) be={d:'R',v:1,len:Math.round(spb)};  // baixo entra já na raiz do novo acorde
   if(be&&S.chord&&S.bassVol>0){
     const bm=S.dynamic?(0.6+0.5*S.energy):0.85;
     const dead=be.d==='X';
@@ -1117,7 +1133,7 @@ function updateChord(){
   $('chord').textContent=c.name;
   $('notes').textContent=c.names.join(' · ');
   if(c.key!==S.chordKey){
-    if(S.chordKey) S.chordChanged=true;
+    if(S.chordKey){ S.chordChanged=true; S.chgPending=true; }
     S.chordKey=c.key;
     if(c.kind==='chord'){ hist.push(c.name); if(hist.length>8) hist.shift(); $('hist').textContent=hist.join('  ›  '); }
   }
@@ -1166,7 +1182,7 @@ function makeKnob(host,o){
       svg+='<circle class="dot" cx="'+(60+52*Math.sin(a)).toFixed(1)+'" cy="'+(60-52*Math.cos(a)).toFixed(1)+'" r="3.4"/>';
     }
     svg+='<circle class="kbody" cx="60" cy="60" r="38"/><circle class="kknurl" cx="60" cy="60" r="36"/><g class="kpt"><line x1="60" y1="27" x2="60" y2="45"/></g></svg>';
-    host.innerHTML=svg+'<span class="klabel">'+o.label+'</span><span class="kval"></span>';
+    host.innerHTML='<div class="kwrap">'+svg+'<span class="khit"></span></div><span class="klabel">'+o.label+'</span><span class="kval"></span>';
   };
   build();
   const render=()=>{
@@ -1185,23 +1201,20 @@ function makeKnob(host,o){
   };
   const curT=()=>n>1?val/(n-1):(n===1?0:(val-o.min)/(o.max-o.min));
   let sx=0,sy=0,st=0,down=false,active=false,touch=false,pid=null;
-  const inBody=e=>{ const s=host.querySelector('svg'); if(!s) return false; const r=s.getBoundingClientRect();
-    return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<=r.width*0.34; };
-  host.addEventListener('pointerdown',e=>{
-    if(!inBody(e)) return;                    // só o corpo do knob responde, não o nome nem o vão ao redor
-    down=true; active=false; touch=e.pointerType!=='mouse'; pid=e.pointerId; sx=e.clientX; sy=e.clientY; st=curT();
-    if(!touch){ active=true; try{ host.setPointerCapture(pid); }catch(_){} e.preventDefault(); }
+  const hit=host.querySelector('.khit');
+  hit.addEventListener('pointerdown',e=>{
+    down=true; active=false; pid=e.pointerId; sx=e.clientX; sy=e.clientY; st=curT();
+    try{ hit.setPointerCapture(pid); }catch(_){}
+    e.preventDefault();
   });
-  host.addEventListener('pointermove',e=>{
+  hit.addEventListener('pointermove',e=>{
     if(!down||e.pointerId!==pid) return;
     const dx=e.clientX-sx, dy=sy-e.clientY;
-    if(touch){
-      if(!active){ if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.5){ active=true; try{ host.setPointerCapture(pid); }catch(_){} } else return; }
-      setT(st+dx/180,true);                   // no toque só o movimento lateral gira; o vertical rola a tela
-    } else setT(st+(dy+dx*0.6)/220,true);
+    if(!active){ if(Math.hypot(dx,dy)<4) return; active=true; }   // toque simples não muda nada
+    setT(st+(dx+dy)/(e.pointerType==='mouse'?220:200),true);       // qualquer direção gira: direita/cima aumenta
   });
   const end=()=>{ down=false; active=false; };
-  host.addEventListener('pointerup',end); host.addEventListener('pointercancel',end); host.addEventListener('lostpointercapture',end);
+  hit.addEventListener('pointerup',end); hit.addEventListener('pointercancel',end); hit.addEventListener('lostpointercapture',end);
   const step=d=>{ const v=clamp(val+d*(n?1:(o.step||1))); if(v!==val){ val=v; render(); if(o.onInput) o.onInput(val); } };
   host.addEventListener('wheel',e=>{ e.preventDefault(); step(e.deltaY<0?1:-1); },{passive:false});
   host.addEventListener('keydown',e=>{
@@ -1252,7 +1265,9 @@ function syncKnobs(){
   K.style.setDetents(GENRES[S.g].styles.length,Math.min(S.s,GENRES[S.g].styles.length-1));
   updateLCD();
 }
+let srcTag='tela';
 function onGenreStyle(g,s){
+  { const c=$('chgLog'); if(c&&(g!==S.g||s!==S.s||S.pend)){ const d=new Date(); c.textContent='Última troca de ritmo: '+GENRES[g].n+' · '+srcTag+' às '+d.toLocaleTimeString('pt-BR'); } }
   const cnt=GENRES[g].styles.length; s=Math.min(s,cnt-1);
   if(S.playing) S.pend={g,s}; else { S.g=g; S.s=s; S.pend=null; buildSteps(); }
   updateLCD(); save();
@@ -1299,7 +1314,7 @@ function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.
 function load(){
   try{
     const p=JSON.parse(localStorage.getItem('bateristaPedal')||'null'); if(!p) return;
-    if(p.v!==2){ p.autoTempo=false; p.autoStyle=false; }
+    p.autoTempo=false; p.autoStyle=false;                    // automáticos sempre começam desligados
     Object.assign(S,p);
     if(!GENRES[S.g]) S.g=0;
     S.s=Math.min(S.s,GENRES[S.g].styles.length-1);
@@ -1414,9 +1429,10 @@ function assign(id,m){
 }
 function fire(id,type,val,off){
   const a=ACT[id]; if(!a) return;
-  if(a.t==='knob'){ if(type==='cc') a.k().setNorm(val/127); return; }
-  if(type==='cc'){ const prev=layer.last[id]||0; layer.last[id]=val; if(val>=64&&prev<64) a.run(); }
-  else if(!off) a.run();
+  if(a.t==='knob'){ if(type==='cc'){ srcTag='comando MIDI (CC '+Object.values(layer.map[id]||{}).slice(2,3)+', valor '+val+')'; try{ a.k().setNorm(val/127); } finally{ srcTag='tela'; } } return; }
+  srcTag='botão mapeado ('+id+')';
+  try{ if(type==='cc'){ const prev=layer.last[id]||0; layer.last[id]=val; if(val>=64&&prev<64) a.run(); }
+  else if(!off) a.run(); } finally{ srcTag='tela'; }
 }
 function handleMapping(type,ch,num,val,off){
   const key=type+':'+ch+':'+num;
