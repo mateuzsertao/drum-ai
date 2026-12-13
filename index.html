@@ -78,6 +78,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visibl
 .krow.bot{grid-template-columns:1fr 1fr 1fr}
 .knob{position:relative;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:12px;min-width:0}
 .knob svg{width:100%;height:auto;display:block}
+#adj{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#1b1b1e;border-top:2px solid var(--amber);padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.7)}
+#adj .in{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#adj .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#adj .nm{font:700 15px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#adj .vl{font:700 26px var(--cond);color:var(--amber)}
+#adj .row{display:flex;gap:10px;align-items:center}
+#adj .row .btn{width:56px;font-size:24px;padding:0;flex:none}
+#adjR{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--amber);touch-action:pan-x}
 .kwrap{position:relative;max-width:150px;margin:0 auto}
 .khit{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:grab}
 .kbody{fill:url(#kg);stroke:#000;stroke-width:1.5}
@@ -191,6 +199,11 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
 <div class="wrap">
   <div class="banner" id="layerBanner" hidden><span id="layerText"></span><div class="bbtns"><button class="btn sm" id="btnLayerCancel" hidden>Cancelar</button><button class="btn sm primary" id="btnLayerExit">Sair do MIDI Layer</button></div></div>
 
+  <div id="adj" hidden><div class="in">
+    <div class="top"><span class="nm" id="adjN"></span><span class="vl" id="adjV"></span></div>
+    <div class="row"><button class="btn" id="adjM" aria-label="Diminuir">−</button><input type="range" id="adjR"><button class="btn" id="adjP" aria-label="Aumentar">+</button></div>
+    <button class="btn primary" id="adjX">Pronto</button>
+  </div></div>
   <div class="card" id="boot">
     <p>O navegador só libera o som depois de um toque. Toque no botão, aceite a permissão de MIDI e comece a tocar.</p>
     <button class="btn primary" id="btnBoot">Ligar áudio e MIDI</button>
@@ -249,7 +262,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v9</div>
   </div>
   </div>
 
@@ -1213,8 +1226,8 @@ function makeKnob(host,o){
     if(!active){ if(Math.hypot(dx,dy)<3) return; active=true; }   // toque simples não muda nada
     setT(st+(dx+dy)/(e.pointerType==='mouse'?200:(n?Math.max(80,n*16):130)),true);       // qualquer direção gira: direita/cima aumenta
   });
-  const end=()=>{ down=false; active=false; };
-  hit.addEventListener('pointerup',end); hit.addEventListener('pointercancel',end); hit.addEventListener('lostpointercapture',end);
+  const end=e=>{ const wasTap=down&&!active&&e&&e.type==='pointerup'; down=false; active=false; if(wasTap&&o.onTap) o.onTap(); };
+  hit.addEventListener('pointerup',end); hit.addEventListener('pointercancel',e=>{ down=false; active=false; }); hit.addEventListener('lostpointercapture',end);
   const step=d=>{ const v=clamp(val+d*(n?1:(o.step||1))); if(v!==val){ val=v; render(); if(o.onInput) o.onInput(val); } };
   host.addEventListener('wheel',e=>{ e.preventDefault(); step(e.deltaY<0?1:-1); },{passive:false});
   host.addEventListener('keydown',e=>{
@@ -1224,6 +1237,10 @@ function makeKnob(host,o){
   render();
   return {
     setNorm(t){ setT(t,true); },
+    info:()=>({n,min:o.min,max:o.max,step:o.step||1,label:o.label}),
+    fmt:()=>o.fmt(val),
+    stepBy:d=>step(d),
+    setVal(v){ const c=clamp(v); if(c!==val){ val=c; render(); if(o.onInput) o.onInput(val); } },
     set(v){ val=clamp(v); render(); },
     get:()=>val,
     setDetents(c,v){ n=c; dots=c; build(); val=clamp(v); render(); }
@@ -1274,13 +1291,13 @@ function onGenreStyle(g,s){
 }
 function setLed(id,on){ $(id).classList.toggle('on',!!on); }
 function boot(){
-  K.tempo=makeKnob($('kTempo'),{label:'Tempo',min:50,max:200,val:100,def:100,dots:15,step:1,fmt:v=>v+' bpm',onInput:v=>{ S.autoTempo=false; setLed('ldAutoTempo',false); setBpm(v); save(); }});
-  K.genre=makeKnob($('kGenre'),{label:'Gênero',n:GENRES.length,val:0,def:0,fmt:v=>GENRES[v].n,onInput:v=>{
+  K.tempo=makeKnob($('kTempo'),{onTap:()=>openAdj('tempo'),label:'Tempo',min:50,max:200,val:100,def:100,dots:15,step:1,fmt:v=>v+' bpm',onInput:v=>{ S.autoTempo=false; setLed('ldAutoTempo',false); setBpm(v); save(); }});
+  K.genre=makeKnob($('kGenre'),{onTap:()=>openAdj('genre'),label:'Gênero',n:GENRES.length,val:0,def:0,fmt:v=>GENRES[v].n,onInput:v=>{
     const cnt=GENRES[v].styles.length; K.style.setDetents(cnt,Math.min(K.style.get(),cnt-1)); onGenreStyle(v,K.style.get()); }});
-  K.style=makeKnob($('kStyle'),{label:'Estilo',n:GENRES[0].styles.length,val:0,def:0,fmt:v=>{ const g=GENRES[K.genre?K.genre.get():S.g]; return STYLES[g.styles[Math.min(v,g.styles.length-1)]].n; },onInput:v=>onGenreStyle(K.genre.get(),v)});
-  K.smart=makeKnob($('kSmart'),{label:'Smart',min:0,max:100,val:60,def:60,dots:11,step:5,fmt:v=>v+'%',onInput:v=>{ S.smart=v; save(); }});
-  K.bass=makeKnob($('kBass'),{label:'Baixo',min:0,max:100,val:65,def:65,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.bassVol=v; applyVolumes(); save(); }});
-  K.drums=makeKnob($('kDrums'),{label:'Bateria',min:0,max:100,val:80,def:80,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.drumVol=v; applyVolumes(); save(); }});
+  K.style=makeKnob($('kStyle'),{onTap:()=>openAdj('style'),label:'Estilo',n:GENRES[0].styles.length,val:0,def:0,fmt:v=>{ const g=GENRES[K.genre?K.genre.get():S.g]; return STYLES[g.styles[Math.min(v,g.styles.length-1)]].n; },onInput:v=>onGenreStyle(K.genre.get(),v)});
+  K.smart=makeKnob($('kSmart'),{onTap:()=>openAdj('smart'),label:'Smart',min:0,max:100,val:60,def:60,dots:11,step:5,fmt:v=>v+'%',onInput:v=>{ S.smart=v; save(); }});
+  K.bass=makeKnob($('kBass'),{onTap:()=>openAdj('bass'),label:'Baixo',min:0,max:100,val:65,def:65,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.bassVol=v; applyVolumes(); save(); }});
+  K.drums=makeKnob($('kDrums'),{onTap:()=>openAdj('drums'),label:'Bateria',min:0,max:100,val:80,def:80,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.drumVol=v; applyVolumes(); save(); }});
 }
 $('bpmHalf').onclick=()=>{ setBpm(S.bpm/2); save(); };
 $('bpmDbl').onclick=()=>{ setBpm(S.bpm*2); save(); };
@@ -1644,8 +1661,24 @@ if(window.visualViewport) window.visualViewport.addEventListener('resize',fitPed
 if(window.ResizeObserver) new ResizeObserver(()=>fitPedal()).observe(document.querySelector('#pedalWrap .pedal'));
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitPedal);
 fitPedal();
+
+// ---------- Ajuste por toque (alternativa ao gesto) ----------
+let adjK=null;
+function adjRefresh(){ if(!adjK) return; const k=K[adjK], f=k.info(); $('adjV').textContent=k.fmt(); $('adjR').value=k.get(); }
+function openAdj(name){
+  const k=K[name]; if(!k||layer.on) return; adjK=name; const f=k.info();
+  $('adjN').textContent=f.label;
+  const r=$('adjR'); if(f.n){ r.min=0; r.max=f.n-1; r.step=1; } else { r.min=f.min; r.max=f.max; r.step=f.step; }
+  $('adj').hidden=false; adjRefresh();
+}
+$('adjR').addEventListener('input',e=>{ if(adjK){ K[adjK].setVal(+e.target.value); adjRefresh(); } });
+$('adjM').onclick=()=>{ if(adjK){ K[adjK].stepBy(-1); adjRefresh(); } };
+$('adjP').onclick=()=>{ if(adjK){ K[adjK].stepBy(1); adjRefresh(); } };
+$('adjX').onclick=()=>{ adjK=null; $('adj').hidden=true; };
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('adj').hidden) $('adjX').click(); });
+
 pvLoad(); pvRender(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
 </script>
-<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>
+<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ const had=!!navigator.serviceWorker.controller; let rl=false; navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(had&&!rl&&!(typeof S!=='undefined'&&S.playing)){ rl=true; location.reload(); } }); addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>
 </body>
 </html>
