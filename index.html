@@ -24,7 +24,7 @@
 [hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  padding:14px max(12px,env(safe-area-inset-left,0px)) 48px max(12px,env(safe-area-inset-right,0px))}
+  padding:8px max(12px,env(safe-area-inset-left,0px)) 48px max(12px,env(safe-area-inset-right,0px))}
 .wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 #status{font:12px var(--mono);color:var(--dim);text-align:center;overflow-wrap:anywhere}
 #status.ok{color:var(--lcdfg)} #status.bad{color:#ff7a6e}
@@ -36,8 +36,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visibl
 .btn{background:#26262a;border:1px solid #47474d;border-radius:8px;padding:10px 14px;min-height:44px}
 .btn.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
 .btn:hover{border-color:var(--amber)}
-#boot{display:flex;flex-direction:column;gap:10px}
-#boot p{margin:0;color:var(--dim)}
+#boot{display:flex;flex-direction:column;gap:10px;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:416px;margin:0 auto;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#boot p{display:none}
+#boot{padding:8px;gap:0}
+#boot .btn{padding:12px}
 
 /* ===== pedal ===== */
 .pedal{position:relative;border-radius:20px;padding:16px 14px 22px;border:1px solid #3d3d41;
@@ -74,7 +76,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visibl
 .krow{display:grid;gap:6px;align-items:end;margin-top:14px}
 .krow.top{grid-template-columns:1fr 1.3fr 1fr}
 .krow.bot{grid-template-columns:1fr 1fr 1fr}
-.knob{position:relative;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;border-radius:12px;min-width:0}
+.knob{position:relative;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:12px;min-width:0}
 .knob svg{width:100%;height:auto;display:block;max-width:150px;margin:0 auto}
 .kbody{fill:url(#kg);stroke:#000;stroke-width:1.5}
 .kknurl{fill:none;stroke:#3b3b40;stroke-width:5;stroke-dasharray:1.5 2.2}
@@ -135,9 +137,13 @@ details.card summary{cursor:pointer;font-weight:600;min-height:32px}
 .pvsum{display:block;color:var(--dim);font-size:11px}
 .libitem.cur{border-color:var(--amber)}
 .bbtns{display:flex;gap:8px;flex-wrap:wrap}
-#btnLock.holding{background:var(--red);border-color:var(--red)}
-body.locked .wrap>*:not(#topbar):not(#layerBanner){pointer-events:none}
-.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#3a2a0a;border:1px solid var(--amber);color:var(--amber);border-radius:10px;padding:10px 12px;font:13px var(--mono)}
+#btnLock.holding{color:#ff6a4d}
+#btnLock .led{background:#3a2c0a;box-shadow:inset 0 0 0 2px #1a1405}
+body.locked #btnLock .led{background:var(--amber);box-shadow:0 0 10px 2px rgba(255,194,74,.6)}
+body.locked .pedal,body.locked .pedal *{pointer-events:none}
+body.locked #btnLock,body.locked #btnLock *{pointer-events:auto}
+body.locked .wrap>*:not(.pedalwrap):not(#layerBanner){pointer-events:none}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:416px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.6);background:#3a2a0a;border:1px solid var(--amber);color:var(--amber);border-radius:10px;padding:10px 12px;font:13px var(--mono)}
 .layerbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 2px;font:600 10px var(--cond);letter-spacing:.08em;color:#cfcac0;min-width:54px;min-height:44px}
 [data-ctrl]{position:relative}
 [data-ctrl].mapped::after{content:attr(data-map);position:absolute;top:-2px;right:0;font:700 9px var(--mono);background:#72d28f;color:#06210f;border-radius:4px;padding:1px 4px;pointer-events:none;z-index:3}
@@ -165,6 +171,13 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
 .maprow .mt{min-width:0}
 .maprow .mn{display:block;font-size:14px}
 .maprow .mv{display:block;font:11px var(--mono);color:var(--dim)}
+.pedalwrap{position:relative}
+.pedal{transform-origin:top center}
+.pvrow{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-bottom:8px}
+.pvrow button{background:#10240f;border:1px solid #2c5a28;color:var(--lcdfg);border-radius:6px;min-width:34px;min-height:32px;font:700 12px var(--mono);cursor:pointer;padding:0 8px}
+.pvrow button:disabled{opacity:.35;cursor:default}
+.pvrow select{min-width:0;background:#0a160b;border:1px solid #2c5a28;color:var(--lcdfg);border-radius:6px;padding:5px 8px;min-height:32px;font:12px var(--mono)}
+#status{margin-top:12px;text-align:center;font:10px var(--mono);color:#8f8a80;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -174,8 +187,6 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
 </defs></svg>
 
 <div class="wrap">
-  <div id="topbar"><div id="status">MIDI desligado</div><button class="btn sm" id="btnLock" aria-label="Travar a tela">Travar tela</button></div>
-  <div class="presetbar" id="presetBar"><button class="btn sm" id="pvPrev" aria-label="Preset anterior">◀</button><select id="pvSel" aria-label="Preset"></select><button class="btn sm" id="pvNext" aria-label="Próximo preset">▶</button></div>
   <div class="banner" id="layerBanner" hidden><span id="layerText"></span><div class="bbtns"><button class="btn sm" id="btnLayerCancel" hidden>Cancelar</button><button class="btn sm primary" id="btnLayerExit">Sair do MIDI Layer</button></div></div>
 
   <div class="card" id="boot">
@@ -183,6 +194,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
     <button class="btn primary" id="btnBoot">Ligar áudio e MIDI</button>
   </div>
 
+  <div class="pedalwrap" id="pedalWrap">
   <div class="pedal">
     <div class="ledrow">
       <div class="ledc"><div class="led red" id="mled"></div>MIDI</div>
@@ -197,9 +209,11 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
         </div>
       </div>
       <button class="layerbtn" id="btnLayer" aria-pressed="false"><span class="led red" id="layerLed"></span>MIDI LAYER</button>
+      <button class="layerbtn" id="btnLock" aria-label="Travar a tela"><span class="led" id="lockLed"></span><span id="lockTxt">TRAVAR</span></button>
     </div>
 
     <div class="lcd">
+      <div class="pvrow"><button id="pvPrev" aria-label="Preset anterior">◀</button><select id="pvSel" aria-label="Preset"></select><button id="pvNext" aria-label="Próximo preset">▶</button></div>
       <div class="r1">
         <div style="min-width:0"><div id="chord">–</div></div>
         <div class="bp"><div id="bpmnum">100</div><small>BPM</small><div class="hd"><button id="bpmHalf" aria-label="Metade do andamento">÷2</button><button id="bpmDbl" aria-label="Dobro do andamento">×2</button></div></div>
@@ -233,6 +247,8 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
+    <div id="status">MIDI desligado</div>
+  </div>
   </div>
 
   <div class="card" id="presetCard">
@@ -313,7 +329,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
   <div class="card">
     <div class="lbl">Teclado de teste (toque, mouse ou teclas A W S E D F T G Y H U J K)</div>
     <div class="kbd" id="kbd"></div>
-    <p class="note">Arraste os knobs para cima/direita ou para baixo/esquerda. Duplo toque volta ao valor padrão. Os padrões ficam no objeto STYLES do código.</p>
+    <p class="note">No celular, gire os knobs arrastando para os lados. Com o dedo na vertical a tela rola. Os padrões ficam no objeto STYLES do código.</p>
   </div>
 </div>
 
@@ -1168,18 +1184,30 @@ function makeKnob(host,o){
     if(v!==val){ val=v; render(); if(emit&&o.onInput) o.onInput(val); }
   };
   const curT=()=>n>1?val/(n-1):(n===1?0:(val-o.min)/(o.max-o.min));
-  let sx=0,sy=0,st=0,drag=false;
-  host.addEventListener('pointerdown',e=>{ drag=true; sx=e.clientX; sy=e.clientY; st=curT(); host.setPointerCapture(e.pointerId); e.preventDefault(); });
-  host.addEventListener('pointermove',e=>{ if(!drag) return; setT(st+((sy-e.clientY)+(e.clientX-sx)*0.6)/220,true); });
-  const end=()=>{ drag=false; };
-  host.addEventListener('pointerup',end); host.addEventListener('pointercancel',end);
+  let sx=0,sy=0,st=0,down=false,active=false,touch=false,pid=null;
+  const inBody=e=>{ const s=host.querySelector('svg'); if(!s) return false; const r=s.getBoundingClientRect();
+    return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<=r.width*0.34; };
+  host.addEventListener('pointerdown',e=>{
+    if(!inBody(e)) return;                    // só o corpo do knob responde, não o nome nem o vão ao redor
+    down=true; active=false; touch=e.pointerType!=='mouse'; pid=e.pointerId; sx=e.clientX; sy=e.clientY; st=curT();
+    if(!touch){ active=true; try{ host.setPointerCapture(pid); }catch(_){} e.preventDefault(); }
+  });
+  host.addEventListener('pointermove',e=>{
+    if(!down||e.pointerId!==pid) return;
+    const dx=e.clientX-sx, dy=sy-e.clientY;
+    if(touch){
+      if(!active){ if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.5){ active=true; try{ host.setPointerCapture(pid); }catch(_){} } else return; }
+      setT(st+dx/180,true);                   // no toque só o movimento lateral gira; o vertical rola a tela
+    } else setT(st+(dy+dx*0.6)/220,true);
+  });
+  const end=()=>{ down=false; active=false; };
+  host.addEventListener('pointerup',end); host.addEventListener('pointercancel',end); host.addEventListener('lostpointercapture',end);
   const step=d=>{ const v=clamp(val+d*(n?1:(o.step||1))); if(v!==val){ val=v; render(); if(o.onInput) o.onInput(val); } };
   host.addEventListener('wheel',e=>{ e.preventDefault(); step(e.deltaY<0?1:-1); },{passive:false});
   host.addEventListener('keydown',e=>{
     if(e.key==='ArrowUp'||e.key==='ArrowRight'){ step(1); e.preventDefault(); }
     else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){ step(-1); e.preventDefault(); }
   });
-  host.addEventListener('dblclick',()=>{ if(o.def!==undefined){ val=clamp(o.def); render(); if(o.onInput) o.onInput(val); } });
   render();
   return {
     setNorm(t){ setT(t,true); },
@@ -1408,7 +1436,7 @@ for(const ev of ['pointerdown','click','dblclick']){
     if(!layer.on) return;
     const el=e.target.closest&&e.target.closest('[data-ctrl]'); if(!el) return;
     e.stopPropagation(); e.preventDefault();
-    if(ev==='pointerdown') pickTarget(el.dataset.ctrl);
+    if(ev==='click') pickTarget(el.dataset.ctrl);
   },true);
 }
 document.addEventListener('wheel',e=>{ if(layer.on&&e.target.closest&&e.target.closest('[data-ctrl]')){ e.stopPropagation(); e.preventDefault(); } },{capture:true,passive:false});
@@ -1433,7 +1461,7 @@ $('btnMapClear').onclick=()=>{
 
 // ---------- Travar tela ----------
 let lockTimer=null; const lockBtn=$('btnLock');
-function setLock(v){ document.body.classList.toggle('locked',v); lockBtn.textContent=v?'Destravar (segure)':'Travar tela'; }
+function setLock(v){ document.body.classList.toggle('locked',v); $('lockTxt').textContent=v?'DESTRAVAR':'TRAVAR'; lockBtn.title=v?'Segure por 1 segundo para destravar':'Travar a tela'; }
 lockBtn.addEventListener('pointerdown',()=>{
   if(!document.body.classList.contains('locked')){ setLock(true); return; }
   lockBtn.classList.add('holding'); lockTimer=setTimeout(()=>{ setLock(false); lockBtn.classList.remove('holding'); },1200);
@@ -1585,10 +1613,23 @@ $('pvFile').onchange=async e=>{
 load(); boot();
 setBpm(S.bpm); K.genre.set(S.g); K.style.setDetents(GENRES[S.g].styles.length,S.s); K.smart.set(S.smart); K.bass.set(S.bassVol); K.drums.set(S.drumVol);
 setLed('ldAutoTempo',S.autoTempo); setLed('ldAutoStyle',S.autoStyle); setLed('ldSmart',S.smartOn);
-buildSteps(); updateLCD(); pvLoad(); pvRender(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
+buildSteps(); updateLCD(); function fitPedal(){
+  const wrap=$('pedalWrap'), ped=wrap.querySelector('.pedal');
+  ped.style.transform=''; wrap.style.height='';
+  const nat=ped.offsetHeight, vh=(window.visualViewport?window.visualViewport.height:innerHeight);
+  const rs=getComputedStyle(document.documentElement);
+  const avail=vh-8-10-(parseFloat(rs.paddingTop)||0)-(parseFloat(rs.paddingBottom)||0);
+  let s=1; if(innerHeight>=innerWidth&&nat>avail) s=Math.max(0.68,avail/nat);
+  if(s<1) ped.style.transform='scale('+s.toFixed(4)+')';
+  wrap.style.height=Math.round(nat*s)+'px';
+}
+addEventListener('resize',fitPedal); addEventListener('orientationchange',()=>setTimeout(fitPedal,200));
+if(window.visualViewport) window.visualViewport.addEventListener('resize',fitPedal);
+if(window.ResizeObserver) new ResizeObserver(()=>fitPedal()).observe(document.querySelector('#pedalWrap .pedal'));
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitPedal);
+fitPedal();
+pvLoad(); pvRender(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
 </script>
-<script>
-if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
-</script>
+<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>
 </body>
 </html>
