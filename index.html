@@ -128,6 +128,12 @@ details.card summary{cursor:pointer;font-weight:600;min-height:32px}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
 .btn.on{background:var(--amber);color:#1a1405;border-color:var(--amber)}
 #layerText{flex:1;min-width:180px}
+.presetbar{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.presetbar select{min-width:0;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:8px;min-height:44px;color:var(--fg)}
+.presetbar .btn{min-width:44px;min-height:44px}
+.zrow input[type=text]{flex:1;min-width:160px;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:10px;min-height:44px;color:var(--fg)}
+.pvsum{display:block;color:var(--dim);font-size:11px}
+.libitem.cur{border-color:var(--amber)}
 .bbtns{display:flex;gap:8px;flex-wrap:wrap}
 #btnLock.holding{background:var(--red);border-color:var(--red)}
 body.locked .wrap>*:not(#topbar):not(#layerBanner){pointer-events:none}
@@ -138,6 +144,9 @@ body.locked .wrap>*:not(#topbar):not(#layerBanner){pointer-events:none}
 body.layer [data-ctrl]{outline:2px dashed #ffc24a;outline-offset:3px}
 body.layer [data-ctrl].mapped{outline-color:#72d28f}
 body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(255,194,74,.7)}
+.lcd .hd{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.lcd .hd button{background:#10240f;border:1px solid #2c5a28;color:var(--lcdfg);font:700 12px var(--mono);border-radius:6px;padding:6px 9px;min-height:32px;cursor:pointer}
+.lcd .hd button:hover{border-color:var(--lcdfg)}
 #zone{margin-top:2px;font-size:11px;opacity:.7;overflow-wrap:anywhere}
 .zrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .zrow select{flex:1;min-width:200px;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:9px;min-height:44px;color:var(--fg)}
@@ -166,6 +175,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
 
 <div class="wrap">
   <div id="topbar"><div id="status">MIDI desligado</div><button class="btn sm" id="btnLock" aria-label="Travar a tela">Travar tela</button></div>
+  <div class="presetbar" id="presetBar"><button class="btn sm" id="pvPrev" aria-label="Preset anterior">◀</button><select id="pvSel" aria-label="Preset"></select><button class="btn sm" id="pvNext" aria-label="Próximo preset">▶</button></div>
   <div class="banner" id="layerBanner" hidden><span id="layerText"></span><div class="bbtns"><button class="btn sm" id="btnLayerCancel" hidden>Cancelar</button><button class="btn sm primary" id="btnLayerExit">Sair do MIDI Layer</button></div></div>
 
   <div class="card" id="boot">
@@ -192,7 +202,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
     <div class="lcd">
       <div class="r1">
         <div style="min-width:0"><div id="chord">–</div></div>
-        <div class="bp"><div id="bpmnum">100</div><small>BPM</small></div>
+        <div class="bp"><div id="bpmnum">100</div><small>BPM</small><div class="hd"><button id="bpmHalf" aria-label="Metade do andamento">÷2</button><button id="bpmDbl" aria-label="Dobro do andamento">×2</button></div></div>
       </div>
       <div id="notes">toque um acorde</div>
       <div id="sty"></div>
@@ -223,6 +233,16 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
+  </div>
+
+  <div class="card" id="presetCard">
+    <div class="lbl">Presets de músicas</div>
+    <div class="zrow"><input type="text" id="pvName" placeholder="Nome (música, culto, ensaio…)" maxlength="40" autocomplete="off"><button class="btn primary" id="pvSave">Salvar</button></div>
+    <label class="zrow" style="gap:8px;font-size:13px;color:var(--dim)"><input type="checkbox" id="pvSounds" style="width:20px;height:20px;accent-color:var(--red)"> Guardar também os sons (SF2 de bateria e baixo)</label>
+    <div class="liblist" id="pvList" style="margin-top:10px"></div>
+    <div class="st" id="pvMsg" style="margin-top:8px"></div>
+    <div class="zrow"><button class="btn sm" id="pvExport">Exportar presets</button><button class="btn sm" id="pvImport">Importar presets</button><input type="file" id="pvFile" hidden></div>
+    <p class="note">Cada preset guarda andamento, gênero e estilo, Smart, volumes, swing, viradas, crash, entrada da banda, zona de acordes e os botões Auto. Para trocar rápido, use as setas no topo. Elas também podem ser ligadas ao controlador no MIDI Layer. As ligações do MIDI Layer não entram no preset. Exporte de vez em quando para ter uma cópia.</p>
   </div>
 
   <div class="card" id="zoneCard">
@@ -343,7 +363,7 @@ function foldBpm(b,lo=70,hi=160){ while(b<lo) b*=2; while(b>hi) b/=2; return b; 
 function estimateTempo(times,prev=100){
   const iois=[];
   for(let i=1;i<times.length;i++){ const d=times[i]-times[i-1]; if(d>0.12&&d<3.2) iois.push(d); }
-  if(iois.length<3) return null;
+  if(iois.length<2) return null;
   const M=[[0.5,0.02],[1,0],[1.5,0.04],[2,0.02],[3,0.05],[4,0.04],[6,0.08],[8,0.08]];
   let best=null;
   for(let bpm=60;bpm<=180;bpm+=0.5){
@@ -613,7 +633,7 @@ const S={playing:false,bpm:100,g:0,s:0,pend:null,step:0,bar:0,next:0,swing:0,sec
   autoTempo:false,autoStyle:false,smartOn:true,smart:60,autoSec:true,entry:'now',autoStop:8,dynamic:true,energy:0.6,velEma:80,
   queue:[],lastOnsetMs:0,openHat:null,jump:0,skipCh10:true,midiIn:'all',drumVol:80,bassVol:65,plan:null,hot:0,cool:0,eHist:[]};
 const held=new Map();
-S.zoneMode='below'; S.split=59; S.learnSplit=false;
+S.zoneMode='below'; S.split=59; S.learnSplit=false; S.t0=0; S.anchor=null; S.tempoLocked=false;
 let onsets=[], chordTimer=null, hist=[], schedTimer=null, rnd=mulberry32((Date.now()^0x9e3779b9)>>>0);
 const K={};
 const SF={drums:null,bass:null};
@@ -928,7 +948,7 @@ function start(atTime){
   if(S.playing) return;
   S.playing=true; S.step=0; S.bar=0; S.plan=null; S.chordChanged=false;
   S.lastCrashBar=-99; S.crashAfterFill=false; S.queue=[]; S.hot=0; S.cool=0; S.eHist=[];
-  S.next=Math.max(atTime||0,ctx.currentTime+0.03);
+  S.next=Math.max(atTime||0,ctx.currentTime+0.03); S.t0=S.next;
   clearInterval(schedTimer); schedTimer=setInterval(scheduler,25);
   $('pLed').classList.add('on'); buildSteps();
 }
@@ -1014,7 +1034,7 @@ function noteOn(n,vel,ts){
   S.velEma=S.velEma*0.7+vel*0.3;
   const t=ts/1000;
   if(onsets.length&&t-onsets[onsets.length-1]>3) onsets=[];
-  if(!onsets.length||t-onsets[onsets.length-1]>=0.06){ onsets.push(t); if(onsets.length>12) onsets.shift(); }
+  if(!onsets.length||t-onsets[onsets.length-1]>=0.12){ onsets.push(t); if(onsets.length>12) onsets.shift(); if(onsets.length===1){ S.anchor=audioTime(ts); S.tempoLocked=false; } }
   updateTempo();
   if(!S.playing){
     if(S.entry==='now') start(audioTime(ts));
@@ -1032,12 +1052,45 @@ function learnPulse(){
   const beat=60/S.bpm;
   start(audioTime(c*1000)+beat*Math.max(1,Math.round(avg/beat)));
 }
+// Travamento rápido: o intervalo entre o 1º e o 2º acorde dá o andamento.
+// O acorde pode cair a 1/2, 1, 2 ou 4 tempos de distância; escolhemos o candidato mais plausível.
+const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,valsa:90,seis8:66,marcha:110};
+function pickBeatBpm(d,cur){
+  const prior=STYLE_TEMPO[(S.pend?GENRES[S.pend.g].styles[Math.min(S.pend.s,GENRES[S.pend.g].styles.length-1)]:styleKey())]||105;
+  let best=null;
+  for(const [m,pen] of [[0.5,0.15],[1,0],[2,0.05],[4,0.1]]){
+    const bpm=60*m/d; if(bpm<60||bpm>180) continue;
+    const sc=0.25*Math.abs(Math.log(bpm/cur))+0.75*Math.abs(Math.log(bpm/prior))+pen;
+    if(!best||sc<best.sc) best={bpm,sc,m};
+  }
+  return best;
+}
+// Refaz a grade de tempos a partir do 1º acorde (tempo 1 do compasso 1) no novo andamento.
+function retimeTo(t0,newBpm){
+  const st=curStyle(), stepDur=60/newBpm/(st.steps/st.beats);
+  const from=Math.max(ctx.currentTime+0.02,S.next);
+  const k=Math.max(0,Math.ceil((from-t0)/stepDur));
+  S.t0=t0; S.next=t0+k*stepDur; S.bar=Math.floor(k/st.steps); S.step=k%st.steps; S.plan=null; S.queue=[];
+}
 function updateTempo(){
   if(!S.autoTempo) return;
+  if(!S.tempoLocked){
+    if(onsets.length<2) return;
+    const a=onsets[0]; let b2=null;
+    for(let i=1;i<onsets.length;i++) if(onsets[i]-a>0.25){ b2=onsets[i]; break; }
+    if(b2===null) return;
+    S.tempoLocked=true;
+    const pk=pickBeatBpm(b2-a,S.bpm); if(!pk) return;
+    setBpm(pk.bpm); S.jump=0;
+    if(S.playing&&S.anchor!==null&&ctx) retimeTo(S.anchor,S.bpm);
+    return;
+  }
   const e=estimateTempo(onsets,S.bpm);
   if(!e||e.err>0.09) return;
+  const rr=e.bpm/S.bpm;   // metade, dobro e terços do tempo atual explicam os mesmos toques: não trocar por eles
+  if(Math.abs(rr-0.5)<0.08||Math.abs(rr-2)<0.2||Math.abs(rr-1/3)<0.06||Math.abs(rr-3)<0.3||Math.abs(rr-2/3)<0.06||Math.abs(rr-1.5)<0.1) return;
   if(Math.abs(e.bpm/S.bpm-1)<0.12){ setBpm(S.bpm*0.65+e.bpm*0.35); S.jump=0; }
-  else if(++S.jump>=3){ setBpm(e.bpm); S.jump=0; }
+  else if(++S.jump>=2){ setBpm(e.bpm); S.jump=0; }
 }
 function setBpm(b){ S.bpm=Math.max(50,Math.min(200,b)); $('bpmnum').textContent=Math.round(S.bpm); if(K.tempo) K.tempo.set(Math.round(S.bpm)); }
 function updateChord(){
@@ -1186,6 +1239,8 @@ function boot(){
   K.bass=makeKnob($('kBass'),{label:'Baixo',min:0,max:100,val:65,def:65,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.bassVol=v; applyVolumes(); save(); }});
   K.drums=makeKnob($('kDrums'),{label:'Bateria',min:0,max:100,val:80,def:80,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.drumVol=v; applyVolumes(); save(); }});
 }
+$('bpmHalf').onclick=()=>{ setBpm(S.bpm/2); save(); };
+$('bpmDbl').onclick=()=>{ setBpm(S.bpm*2); save(); };
 let taps=[];
 $('swTap').onclick=()=>{
   const n=performance.now(); if(taps.length&&n-taps[taps.length-1]>2000) taps=[];
@@ -1262,7 +1317,8 @@ const ACT={
   autoTempo:{n:'Auto BPM',run:()=>$('swAutoTempo').click()}, autoStyle:{n:'Auto ritmo',run:()=>$('swAutoStyle').click()},
   smartTog:{n:'Smart (liga/desliga)',run:()=>$('swSmart').click()},
   styleNext:{n:'Estilo seguinte',run:()=>nudge('style',1)}, stylePrev:{n:'Estilo anterior',run:()=>nudge('style',-1)},
-  genreNext:{n:'Gênero seguinte',run:()=>nudge('genre',1)}, genrePrev:{n:'Gênero anterior',run:()=>nudge('genre',-1)}
+  genreNext:{n:'Gênero seguinte',run:()=>nudge('genre',1)}, genrePrev:{n:'Gênero anterior',run:()=>nudge('genre',-1)},
+  presetNext:{n:'Preset seguinte',run:()=>pvStep(1)}, presetPrev:{n:'Preset anterior',run:()=>pvStep(-1)}
 };
 const layer={on:false,target:null,map:{},rev:{},last:{},msg:'',hint:'',tm:null,exitTm:null,multi:false,cleaned:0,allowNotes:false};
 function noteOkForButton(ch){ return ch===9||layer.allowNotes; }
@@ -1384,6 +1440,125 @@ lockBtn.addEventListener('pointerdown',()=>{
 });
 ['pointerup','pointerleave','pointercancel'].forEach(t=>lockBtn.addEventListener(t,()=>{ clearTimeout(lockTimer); lockBtn.classList.remove('holding'); }));
 
+// ---------- Presets ----------
+let PV=[], pvCur=null, pvPendingDel=null;
+function pvLoad(){
+  try{ PV=JSON.parse(localStorage.getItem('drumAiPresets')||'[]'); if(!Array.isArray(PV)) PV=[]; }catch(e){ PV=[]; }
+  PV=PV.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&x.data&&STYLES[x.data.style]);
+  try{ pvCur=localStorage.getItem('drumAiPresetCur')||null; }catch(e){ pvCur=null; }
+  if(!PV.some(x=>x.id===pvCur)) pvCur=null;
+}
+function pvStore(){
+  try{ localStorage.setItem('drumAiPresets',JSON.stringify(PV)); localStorage.setItem('drumAiPresetCur',pvCur||''); return true; }
+  catch(e){ $('pvMsg').textContent='Não consegui guardar os presets neste navegador.'; return false; }
+}
+function pvSnapshot(withSounds){
+  return {v:1,bpm:Math.round(S.bpm),style:styleKey(),smart:S.smart,bassVol:S.bassVol,drumVol:S.drumVol,swing:S.swing,
+    fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoSec:S.autoSec,
+    autoTempo:S.autoTempo,autoStyle:S.autoStyle,smartOn:S.smartOn,zoneMode:S.zoneMode,split:S.split,
+    sounds:withSounds?{drums:SEL.drums||null,bass:SEL.bass||null}:null};
+}
+const pvNum=(v,lo,hi,def)=>{ v=+v; return isFinite(v)?Math.max(lo,Math.min(hi,v)):def; };
+function pvApply(d){
+  S.autoTempo=!!d.autoTempo; S.autoStyle=!!d.autoStyle; S.smartOn=d.smartOn!==false;
+  setLed('ldAutoTempo',S.autoTempo); setLed('ldAutoStyle',S.autoStyle); setLed('ldSmart',S.smartOn);
+  setBpm(pvNum(d.bpm,50,200,100));
+  const loc=locate(d.style)||{g:0,s:0};
+  K.genre.set(loc.g); K.style.setDetents(GENRES[loc.g].styles.length,loc.s); onGenreStyle(loc.g,loc.s);
+  S.smart=pvNum(d.smart,0,100,60); K.smart.set(S.smart);
+  S.bassVol=pvNum(d.bassVol,0,100,65); K.bass.set(S.bassVol);
+  S.drumVol=pvNum(d.drumVol,0,100,80); K.drums.set(S.drumVol); applyVolumes();
+  S.swing=pvNum(d.swing,0,100,0); $('swing').value=S.swing;
+  const pick=(id,key,ok,conv)=>{ if(ok.includes(String(d[key]))){ S[key]=conv?conv(d[key]):d[key]; $(id).value=String(d[key]); } };
+  pick('fillMode','fillMode',['-1','0','4','8','16'],Number);
+  pick('crashMode','crashMode',['off','phrase','chord']);
+  pick('entry','entry',['now','learn','manual']);
+  pick('autoStop','autoStop',['0','4','8','16'],Number);
+  S.dynamic=d.dynamic!==false; $('dynamic').checked=S.dynamic;
+  S.autoSec=d.autoSec!==false; $('autoSec').checked=S.autoSec;
+  if(['below','above','all'].includes(d.zoneMode)){ S.zoneMode=d.zoneMode; $('zoneMode').value=d.zoneMode; }
+  S.split=pvNum(d.split,36,96,S.split); updateZoneUI();
+  setSection('A'); updateLCD();
+  if(d.sounds){
+    for(const role of ['drums','bass']){
+      const s=d.sounds[role];
+      if(s&&LIB.some(x=>x.id===s.id)&&!(SEL[role]&&SEL[role].id===s.id&&SEL[role].pi===s.pi)) libUse(role,s.id,s.pi);
+    }
+  }
+  save();
+}
+function pvLoadId(id){
+  const it=PV.find(x=>x.id===id); if(!it) return;
+  pvApply(it.data); pvCur=id; pvStore(); pvRender();
+  $('pvMsg').textContent='Carregado: '+it.name;
+}
+function pvStep(d){
+  if(!PV.length) return;
+  let i=PV.findIndex(x=>x.id===pvCur); i=i<0?(d>0?0:PV.length-1):(i+d+PV.length)%PV.length;
+  pvLoadId(PV[i].id);
+}
+function pvSummary(d){ const loc=locate(d.style); return (loc?GENRES[loc.g].n+' · ':'')+STYLES[d.style].n+' · '+Math.round(d.bpm)+' bpm'; }
+function pvRender(){
+  const sel=$('pvSel'); sel.innerHTML='';
+  const o0=document.createElement('option'); o0.value=''; o0.textContent=PV.length?'— escolher preset —':'Nenhum preset salvo'; sel.appendChild(o0);
+  for(const it of PV){ const o=document.createElement('option'); o.value=it.id; o.textContent=it.name; sel.appendChild(o); }
+  sel.value=pvCur||'';
+  $('pvPrev').disabled=$('pvNext').disabled=PV.length<2;
+  const box=$('pvList'); box.innerHTML='';
+  if(!PV.length){ const d=document.createElement('div'); d.className='st'; d.textContent='Nenhum preset ainda. Ajuste o painel, escreva um nome e toque em Salvar.'; box.appendChild(d); return; }
+  for(const it of PV){
+    const row=document.createElement('div'); row.className='libitem'+(it.id===pvCur?' cur':'');
+    const nm=document.createElement('div'); nm.className='nm'; nm.textContent=it.name;
+    const sm=document.createElement('small'); sm.className='pvsum'; sm.textContent=pvSummary(it.data)+(it.data.sounds?' · com sons':''); nm.appendChild(sm);
+    const acts=document.createElement('div'); acts.className='acts';
+    const mk=(t,a,cls)=>{ const b=document.createElement('button'); b.className='btn sm'+(cls?' '+cls:''); b.textContent=t; b.dataset.a=a; b.dataset.id=it.id; return b; };
+    acts.append(mk('Carregar','load',it.id===pvCur?'on':''),mk('Atualizar','upd'),mk(pvPendingDel===it.id?'Confirmar?':'Excluir','del'));
+    row.append(nm,acts); box.appendChild(row);
+  }
+}
+$('pvSave').onclick=()=>{
+  let name=$('pvName').value.trim(); if(!name) name='Preset '+(PV.length+1);
+  const d=pvSnapshot($('pvSounds').checked), ex=PV.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(ex){ ex.data=d; pvCur=ex.id; $('pvMsg').textContent='Atualizado: '+ex.name; }
+  else { const it={id:newId(),name,data:d}; PV.push(it); pvCur=it.id; $('pvMsg').textContent='Salvo: '+name; }
+  pvStore(); pvRender(); $('pvName').value='';
+};
+$('pvName').addEventListener('keydown',e=>{ if(e.key==='Enter') $('pvSave').click(); });
+$('pvList').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return; const id=b.dataset.id, a=b.dataset.a;
+  if(a==='load') pvLoadId(id);
+  else if(a==='upd'){ const it=PV.find(x=>x.id===id); if(it){ it.data=pvSnapshot($('pvSounds').checked); pvCur=id; pvStore(); pvRender(); $('pvMsg').textContent='Atualizado com o painel atual: '+it.name; } }
+  else if(a==='del'){
+    if(pvPendingDel===id){ pvPendingDel=null; PV=PV.filter(x=>x.id!==id); if(pvCur===id) pvCur=null; pvStore(); pvRender(); $('pvMsg').textContent='Preset excluído.'; }
+    else { pvPendingDel=id; pvRender(); setTimeout(()=>{ if(pvPendingDel===id){ pvPendingDel=null; pvRender(); } },3000); }
+  }
+});
+$('pvSel').onchange=e=>{ if(e.target.value) pvLoadId(e.target.value); };
+$('pvPrev').onclick=()=>pvStep(-1);
+$('pvNext').onclick=()=>pvStep(1);
+$('pvExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:'drum-ai',v:1,presets:PV},null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='drum-ai-presets.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  $('pvMsg').textContent='Arquivo drum-ai-presets.json gerado.';
+};
+$('pvImport').onclick=()=>{ $('pvFile').value=''; $('pvFile').click(); };
+$('pvFile').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const j=JSON.parse(await f.text()); const arr=Array.isArray(j)?j:(j&&j.presets);
+    if(!Array.isArray(arr)) throw new Error('arquivo sem presets');
+    let n=0;
+    for(const x of arr){
+      if(!x||typeof x.name!=='string'||!x.data||!STYLES[x.data.style]) continue;
+      const name=x.name.slice(0,40), ex=PV.find(p=>p.name.toLowerCase()===name.toLowerCase());
+      if(ex) ex.data=x.data; else PV.push({id:newId(),name,data:x.data});
+      n++;
+    }
+    pvStore(); pvRender(); $('pvMsg').textContent=n+' preset(s) importado(s).';
+  }catch(err){ $('pvMsg').textContent='Não consegui importar: '+(err.message||err); }
+};
+
 // teclado virtual C3..B4
 (function(){
   const kbd=$('kbd'), LOW=48, whites=[0,2,4,5,7,9,11]; let wi=0; const total=14;
@@ -1410,7 +1585,7 @@ lockBtn.addEventListener('pointerdown',()=>{
 load(); boot();
 setBpm(S.bpm); K.genre.set(S.g); K.style.setDetents(GENRES[S.g].styles.length,S.s); K.smart.set(S.smart); K.bass.set(S.bassVol); K.drums.set(S.drumVol);
 setLed('ldAutoTempo',S.autoTempo); setLed('ldAutoStyle',S.autoStyle); setLed('ldSmart',S.smartOn);
-buildSteps(); updateLCD(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
+buildSteps(); updateLCD(); pvLoad(); pvRender(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
 </script>
 <script>
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
