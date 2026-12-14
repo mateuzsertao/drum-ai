@@ -262,7 +262,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v11</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v12</div>
   </div>
   </div>
 
@@ -1685,13 +1685,19 @@ function openAdj(name){
   const k=K[name]; if(!k||layer.on) return; adjK=name; const f=k.info();
   $('adjN').textContent=f.label;
   const r=$('adjR'); if(f.n){ r.min=0; r.max=f.n-1; r.step=1; } else { r.min=f.min; r.max=f.max; r.step=f.step; }
-  $('adj').hidden=false; adjRefresh();
+  $('adj').hidden=false; adjRefresh(); adjIdle();
 }
 $('adjR').addEventListener('input',e=>{ if(adjK){ K[adjK].setVal(+e.target.value); adjRefresh(); } });
 $('adjM').onclick=()=>{ if(adjK){ K[adjK].stepBy(-1); adjRefresh(); } };
 $('adjP').onclick=()=>{ if(adjK){ K[adjK].stepBy(1); adjRefresh(); } };
-$('adjX').onclick=()=>{ adjK=null; $('adj').hidden=true; };
-addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('adj').hidden) $('adjX').click(); });
+let adjTimer=null;
+function closeAdj(){ adjK=null; clearTimeout(adjTimer); $('adj').hidden=true; }
+function adjIdle(){ clearTimeout(adjTimer); adjTimer=setTimeout(closeAdj,4000); }   // fecha sozinho para não cobrir o teclado
+$('adjX').addEventListener('pointerup',e=>{ e.preventDefault(); closeAdj(); });
+$('adjX').addEventListener('click',closeAdj);
+$('adj').addEventListener('pointerdown',adjIdle); $('adj').addEventListener('input',adjIdle); $('adj').addEventListener('click',adjIdle);
+document.addEventListener('pointerdown',e=>{ if($('adj').hidden) return; const t=e.target; if(t.closest&&(t.closest('#adj')||t.classList.contains('khit'))) return; closeAdj(); },true);   // tocar fora fecha
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('adj').hidden) closeAdj(); });
 
 pvLoad(); pvRender(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
 </script>
