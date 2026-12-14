@@ -264,7 +264,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v17</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v18</div>
   </div>
   </div>
 
@@ -1138,7 +1138,7 @@ function computeEnergy(){
 }
 const AUTO_STYLE=[[70,'adoracao'],[90,'balada'],[120,'louvor'],[145,'rock'],[999,'punk']];
 function onBarStart(){
-  if(S.pend){ S.g=S.pend.g; S.s=S.pend.s; S.pend=null; buildSteps(); syncKnobs(); }
+  if(S.pend){ S.g=S.pend.g; S.s=S.pend.s; S.pend=null; buildSteps(); syncKnobs(); save(); }
   if(S.autoStyle&&S.bar>0&&S.bar%4===0){
     const key=AUTO_STYLE.find(a=>S.bpm<a[0])[1], loc=locate(key);
     if(loc&&styleKey()!==key){ S.pend=loc; const c=$('chgLog'); if(c) c.textContent='Última troca de ritmo: '+key+' · AUTO RITMO às '+new Date().toLocaleTimeString('pt-BR'); }
@@ -1511,7 +1511,7 @@ const bind=(id,key,conv=v=>v,ev='onchange')=>{ $(id)[ev]=e=>{ S[key]=conv(e.targ
 bind('dynamic','dynamic'); bind('autoSec','autoSec'); bind('skipCh10','skipCh10');
 bind('fillMode','fillMode',Number); bind('crashMode','crashMode'); bind('entry','entry'); bind('autoStop','autoStop',Number);
 bind('swing','swing',Number,'oninput'); bind('midiIn','midiIn');
-function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.g,s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,kitSel:S.kitSel,bassSel:S.bassSel,smartOn:S.smartOn,autoSec:S.autoSec,zoneMode:S.zoneMode,split:S.split,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
+function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.pend?S.pend.g:S.g,s:S.pend?S.pend.s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,kitSel:S.kitSel,bassSel:S.bassSel,smartOn:S.smartOn,autoSec:S.autoSec,zoneMode:S.zoneMode,split:S.split,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
 function load(){
   try{
     const p=JSON.parse(localStorage.getItem('bateristaPedal')||'null'); if(!p) return;
@@ -1890,6 +1890,9 @@ $('tstBass').onclick=async()=>{ await needAudio(); const sv=SF.bass; SF.bass=nul
   [40,40,47,43,40,45,47,43].forEach((m,i)=>playBass(m,t+i*0.3,0.9,0.26,bassType(st))); };
 fillInt();
 
+addEventListener('pagehide',()=>save());
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) save(); });
+{ const c=$('chgLog'); if(c) c.textContent='Página carregada às '+new Date().toLocaleTimeString('pt-BR')+' · Última troca de ritmo: nenhuma'; }   // se o ritmo "voltar" e esta hora mudar, o Chrome recarregou a página
 pvLoad(); pvRender(); loadMap(); $('allowNotes').checked=layer.allowNotes; renderMap(); markTargets(); if(layer.cleaned) $('midiMon').textContent='Removi '+layer.cleaned+' ligação(ões) antiga(s) feitas com teclas de música.'; renderLib(); updateZoneUI(); restoreSf(); requestAnimationFrame(frame);
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){ const had=!!navigator.serviceWorker.controller; let rl=false; navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(had&&!rl&&!(typeof S!=='undefined'&&S.playing)){ rl=true; location.reload(); } }); addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>
