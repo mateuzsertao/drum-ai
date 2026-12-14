@@ -264,7 +264,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v18</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v19</div>
   </div>
   </div>
 
@@ -1125,7 +1125,7 @@ function stop(final){
   S.playing=false; clearInterval(schedTimer); S.queue=[];
   $('pLed').classList.remove('on'); setLeds(-1,-1); markStep(-1);
 }
-function scheduler(){ if(!S.playing) return; while(S.next<ctx.currentTime+0.12) scheduleStep(); }
+function scheduler(){ if(!S.playing) return; while(S.next<ctx.currentTime+0.1) scheduleStep(); }
 function computeEnergy(){
   if(!S.dynamic) return 0.6;
   const now=performance.now()/1000;
@@ -1234,7 +1234,7 @@ function noteOn(n,vel,ts){
     if(S.entry==='now') start(audioTime(ts));
     else if(S.entry==='learn') learnPulse();
   }
-  clearTimeout(chordTimer); chordTimer=setTimeout(updateChord,70);
+  clearTimeout(chordTimer); chordTimer=setTimeout(updateChord,40);
 }
 function noteOff(n){ held.delete(n); }
 function learnPulse(){
@@ -1289,6 +1289,23 @@ function updateTempo(){
 function styleTempo(g,sIdx){ const k=GENRES[g].styles[Math.min(sIdx,GENRES[g].styles.length-1)]; return STYLE_TEMPO[k]||105; }
 function applyStyleTempo(force){ if(!force&&!S.tempoOnStyle) return; const b=styleTempo(K.genre.get(),K.style.get()); S.autoTempo=false; setLed('ldAutoTempo',false); setBpm(b); S.tempoLocked=false; save(); }
 function setBpm(b){ S.bpm=Math.max(50,Math.min(200,b)); $('bpmnum').textContent=Math.round(S.bpm); if(K.tempo) K.tempo.set(Math.round(S.bpm)); }
+function reactChord(){                                                  // reage na hora à troca de acorde (sem esperar a próxima batida)
+  if(!S.playing||!ctx||!S.chord) return;
+  const st=curStyle(), n=st.steps, spb=n/st.beats, stepDur=60/S.bpm/spb, now=ctx.currentTime;
+  let grid=S.next-Math.floor((S.next-now)/stepDur)*stepDur; if(grid<now) grid+=stepDur;
+  const snap=grid-now<0.05, tr=snap?grid:now+0.012;                       // se uma batida da grade está logo ali, encaixa nela; senão responde já
+  S.chgPending=false;
+  if(S.bassVol>0){
+    cutBass(tr);
+    const bm=S.dynamic?(0.6+0.5*S.energy):0.85;
+    playBass(bassMidi('R',S.chord),tr,Math.min(1.05,0.95*bm),Math.max(0.14,(S.next-tr)+stepDur*0.8),bassType(st));
+  }
+  if(S.smartOn&&S.smart>0){
+    const amt=S.smart/100, mv=S.dynamic?(0.55+0.6*S.energy):0.9;
+    if(!snap) playDrum('kick',tr,Math.min(1.1,0.8*mv*(1+0.2*amt)));
+    if(S.energy>0.45&&Math.random()<0.5*amt) playDrum('crash',tr,0.5*mv);
+  }
+}
 function predictNext(){                                                  // pelo que já tocou: qual acorde costuma vir depois deste, e em quantos compassos
   if(!S.chordKey||!S.playing) return null;
   let best=null,tot=0;
@@ -1307,10 +1324,12 @@ function updateChord(){
   if(c.key!==S.chordKey){
     if(S.chordKey){ S.chordChanged=true; S.chgPending=true; }
     { const st=S.playing?curStyle():null, bars=st?S.bar+(S.step>st.steps/2?1:0):0, held=bars-S.chordBar0;
-      if(S.chordKey&&c.kind==='chord'&&S.playing&&held>=1){ const k=S.chordKey+'>'+c.key, tr=S.trans[k]||(S.trans[k]={n:0});
+      const nowMs=performance.now(), fresh=nowMs-(S.lastChordMs||0)>350; S.lastChordMs=nowMs;
+      if(S.chordKey&&c.kind==='chord'&&S.playing&&held>=1&&fresh){ const k=S.chordKey+'>'+c.key, tr=S.trans[k]||(S.trans[k]={n:0});
         tr.n++; tr.same=(tr.held===held)?(tr.same||0)+1:0; tr.held=held; tr.chord=c; if(tr.n>6) tr.n=6; }
       S.chordBar0=bars; }
     S.chordKey=c.key;
+    reactChord();
     if(c.kind==='chord'){ hist.push(c.name); if(hist.length>8) hist.shift(); $('hist').textContent=hist.join('  ›  '); }
   }
 }
