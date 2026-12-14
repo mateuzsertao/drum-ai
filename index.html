@@ -264,7 +264,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v14</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v15</div>
   </div>
   </div>
 
@@ -307,6 +307,10 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
     <div class="lbl">Biblioteca de sons (SoundFont .sf2)</div>
     <div class="snd">
       <div class="row"><button class="btn primary" id="btnSfAdd">Importar SF2…</button><button class="btn" id="btnSfReset">Usar sons internos</button></div>
+      <div class="snd" style="margin-top:10px">    <div class="lbl">Sons internos (sem SF2)</div>
+    <div class="row"><span class="st" style="min-width:60px">Bateria</span><select id="selKitInt" aria-label="Bateria interna"></select><button class="btn sm" id="tstKit">Ouvir</button></div>
+    <div class="row"><span class="st" style="min-width:60px">Baixo</span><select id="selBassInt" aria-label="Baixo interno"></select><button class="btn sm" id="tstBass">Ouvir</button></div>
+    <div class="st" id="intNote">Escolher aqui troca o SF2 daquele instrumento pelo som interno. Automático: cada ritmo usa o som que combina com ele.</div></div>
       <div class="liblist" id="libList"></div>
       <div class="st" id="libInfo"></div>
       <div class="st" id="storInfo"></div>
@@ -319,10 +323,6 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <input type="file" id="filePick" multiple hidden>
     </div>
 
-    <div class="lbl">Sons internos (quando não há SF2)</div>
-    <div class="row"><select id="selKitInt" aria-label="Bateria interna"></select><button class="btn sm" id="tstKit">Ouvir</button></div>
-    <div class="row"><select id="selBassInt" aria-label="Baixo interno"></select><button class="btn sm" id="tstBass">Ouvir</button></div>
-    <div class="st" id="intNote">Automático: cada ritmo usa a bateria e o baixo que combinam com ele.</div>
     <p class="note">Os arquivos importados ficam guardados no aparelho. Depois é só escolher Bateria ou Baixo em cada um. O mesmo SF2 General MIDI pode servir para os dois.</p>
   </div>
 
@@ -1787,13 +1787,13 @@ function fillInt(){
   a.value=KIT_LIST.some(x=>x[0]===S.kitSel)?S.kitSel:'auto'; b.value=BASS_LIST.some(x=>x[0]===S.bassSel)?S.bassSel:'auto';
 }
 function syncInt(){ S.kitSel=KIT_LIST.some(x=>x[0]===S.kitSel)?S.kitSel:'auto'; S.bassSel=BASS_LIST.some(x=>x[0]===S.bassSel)?S.bassSel:'auto'; $('selKitInt').value=S.kitSel; $('selBassInt').value=S.bassSel; }
-$('selKitInt').onchange=e=>{ S.kitSel=e.target.value; save(); };
-$('selBassInt').onchange=e=>{ S.bassSel=e.target.value; save(); };
+$('selKitInt').onchange=async e=>{ S.kitSel=e.target.value; save(); if(SF.drums){ clearRole('drums'); await libSave(); renderLib(); } };
+$('selBassInt').onchange=async e=>{ S.bassSel=e.target.value; save(); if(SF.bass){ clearRole('bass'); await libSave(); renderLib(); } };
 async function needAudio(){ if(!ctx) initAudio(); await ctx.resume(); }
-$('tstKit').onclick=async()=>{ await needAudio(); const t=ctx.currentTime+0.05, d=0.25;
+$('tstKit').onclick=async()=>{ await needAudio(); const sv=SF.drums; SF.drums=null; setTimeout(()=>{ if(!SF.drums&&sv&&SEL.drums) SF.drums=sv; },3200); const t=ctx.currentTime+0.05, d=0.25;
   const seq=[['kick',0],['hat',0],['hat',1],['snare',2],['hat',2],['kick',3],['hat',3],['kick',4],['snare',6],['ohat',6],['crash',8]];
   seq.forEach(([n,i])=>playDrum(n,t+i*d*0.5,0.9)); };
-$('tstBass').onclick=async()=>{ await needAudio(); const t=ctx.currentTime+0.05, st=STYLES[styleKey()]||{bt:'finger'};
+$('tstBass').onclick=async()=>{ await needAudio(); const sv=SF.bass; SF.bass=null; setTimeout(()=>{ if(!SF.bass&&sv&&SEL.bass) SF.bass=sv; },3200); const t=ctx.currentTime+0.05, st=STYLES[styleKey()]||{bt:'finger'};
   [40,40,47,43,40,45,47,43].forEach((m,i)=>playBass(m,t+i*0.3,0.9,0.26,bassType(st))); };
 fillInt();
 
