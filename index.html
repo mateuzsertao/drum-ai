@@ -286,7 +286,7 @@ body.locked #tabs{pointer-events:none;opacity:.55}
       <div class="fmid"><div id="kLoop" data-ctrl="loopVol"></div><button class="fillmini" id="ftFill" data-ctrl="fill" aria-label="Virada. Segurar faz paradinha">VIRADA</button></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v22</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v23</div>
   </div>
   </div>
 
@@ -378,6 +378,7 @@ body.locked #tabs{pointer-events:none;opacity:.55}
       </label>
       <label>Entrada MIDI <select id="midiIn"><option value="all">Todas</option></select></label>
       <label class="chk"><input type="checkbox" id="dynamic" checked> Dinâmica pela força das teclas</label>
+      <label class="chk"><input type="checkbox" id="keepAwake" checked> Manter a tela sempre ligada (não apagar)</label>
       <label class="chk"><input type="checkbox" id="followFeel" checked> Seguir o meu jeito de tocar (balanço e batidas)</label>
       <label class="chk"><input type="checkbox" id="autoSec" checked> Refrão automático (SMART)</label>
       <label class="chk"><input type="checkbox" id="skipCh10" checked> Ignorar canal 10 (bateria)</label>
@@ -771,7 +772,7 @@ const S={playing:false,bpm:100,g:0,s:0,pend:null,step:0,bar:0,next:0,swing:0,sec
   autoTempo:false,autoStyle:false,smartOn:true,smart:60,autoSec:true,entry:'now',autoStop:8,dynamic:true,energy:0.6,velEma:80,
   queue:[],lastOnsetMs:0,openHat:null,jump:0,skipCh10:true,midiIn:'all',drumVol:80,bassVol:65,loopVol:50,loop:{phase:'off',data:null,rec:[],log:[],bar0:0,pass:0,startedBand:false},plan:null,hot:0,cool:0,eHist:[]};
 const held=new Map();
-S.zoneMode='below'; S.split=59; S.learnSplit=false; S.t0=0; S.anchor=null; S.tempoLocked=false;
+S.keepAwake=true; S.zoneMode='below'; S.split=59; S.learnSplit=false; S.t0=0; S.anchor=null; S.tempoLocked=false;
 let onsets=[], chordTimer=null, hist=[], schedTimer=null, rnd=mulberry32((Date.now()^0x9e3779b9)>>>0);
 const K={};
 const SF={drums:null,bass:null};
@@ -1706,7 +1707,19 @@ $('swAutoTempo').onclick=()=>{ S.autoTempo=!S.autoTempo; setLed('ldAutoTempo',S.
 $('swAutoStyle').onclick=()=>{ S.autoStyle=!S.autoStyle; setLed('ldAutoStyle',S.autoStyle); save(); };
 $('swSmart').onclick=()=>{ S.smartOn=!S.smartOn; setLed('ldSmart',S.smartOn); save(); };
 $('swSection').onclick=()=>{ setSection(S.section==='A'?'B':'A'); updateLCD(); };
-$('btnBoot').onclick=async()=>{ initAudio(); await ctx.resume(); await initMidi(); $('boot').hidden=true; try{ if(navigator.wakeLock) await navigator.wakeLock.request('screen'); }catch(e){} };
+let wakeSent=null;
+async function keepAwakeApply(){
+  try{
+    if(!S.keepAwake){ if(wakeSent){ await wakeSent.release(); wakeSent=null; } return; }
+    if(!navigator.wakeLock||wakeSent||document.visibilityState!=='visible') return;
+    wakeSent=await navigator.wakeLock.request('screen');
+    wakeSent.addEventListener('release',()=>{ wakeSent=null; });
+  }catch(e){ wakeSent=null; }
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwakeApply(); });
+document.addEventListener('pointerdown',()=>{ if(S.keepAwake&&!wakeSent) keepAwakeApply(); },true);
+$('keepAwake').onchange=e=>{ S.keepAwake=e.target.checked; save(); keepAwakeApply(); };
+$('btnBoot').onclick=async()=>{ initAudio(); keepAwakeApply(); await ctx.resume(); await initMidi(); $('boot').hidden=true; };
 const press=(el,on)=>{ el.addEventListener('pointerdown',()=>el.classList.add('down')); ['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>el.classList.remove('down'))); el.addEventListener('click',on); };
 let llT=null, llFired=false;
 $('ftLoop').addEventListener('pointerdown',()=>{ llFired=false; clearTimeout(llT); llT=setTimeout(()=>{ llFired=true; loopClear(); },800); });
@@ -1737,7 +1750,7 @@ const bind=(id,key,conv=v=>v,ev='onchange')=>{ $(id)[ev]=e=>{ S[key]=conv(e.targ
 bind('dynamic','dynamic'); bind('followFeel','followFeel'); bind('autoSec','autoSec'); bind('skipCh10','skipCh10');
 bind('fillMode','fillMode',Number); bind('crashMode','crashMode'); bind('entry','entry'); bind('autoStop','autoStop',Number);
 bind('swing','swing',Number,'oninput'); bind('midiIn','midiIn');
-function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.pend?S.pend.g:S.g,s:S.pend?S.pend.s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,loopVol:S.loopVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,kitSel:S.kitSel,bassSel:S.bassSel,smartOn:S.smartOn,autoSec:S.autoSec,followFeel:S.followFeel,zoneMode:S.zoneMode,split:S.split,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
+function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.pend?S.pend.g:S.g,s:S.pend?S.pend.s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,loopVol:S.loopVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,kitSel:S.kitSel,bassSel:S.bassSel,smartOn:S.smartOn,autoSec:S.autoSec,followFeel:S.followFeel,zoneMode:S.zoneMode,split:S.split,keepAwake:S.keepAwake,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
 function load(){
   try{
     const p=JSON.parse(localStorage.getItem('bateristaPedal')||'null'); if(!p) return;
@@ -1746,6 +1759,7 @@ function load(){
     if(!GENRES[S.g]) S.g=0;
     S.s=Math.min(S.s,GENRES[S.g].styles.length-1);
     $('swing').value=S.swing; $('fillMode').value=String(S.fillMode); $('crashMode').value=S.crashMode;
+    $('keepAwake').checked=S.keepAwake!==false; S.keepAwake=S.keepAwake!==false;
     $('entry').value=S.entry; $('autoStop').value=String(S.autoStop);
     $('dynamic').checked=S.dynamic; $('followFeel').checked=S.followFeel!==false; $('autoSec').checked=S.autoSec;
     if(!['below','above','all'].includes(S.zoneMode)) S.zoneMode='below';
