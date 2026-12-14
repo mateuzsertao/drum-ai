@@ -231,7 +231,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="pvrow"><button id="pvPrev" aria-label="Preset anterior">◀</button><select id="pvSel" aria-label="Preset"></select><button id="pvNext" aria-label="Próximo preset">▶</button></div>
       <div class="r1">
         <div style="min-width:0"><div id="chord">–</div></div>
-        <div class="bp"><div id="bpmnum">100</div><small>BPM</small><div class="hd"><button id="bpmHalf" aria-label="Metade do andamento">÷2</button><button id="bpmDbl" aria-label="Dobro do andamento">×2</button></div></div>
+        <div class="bp"><div id="bpmnum">100</div><small>BPM</small><div class="hd"><button id="bpmDef" aria-label="Tempo padrão deste ritmo">PADRÃO</button><button id="bpmTog" aria-label="Ajustar tempo ao trocar o ritmo">AUTO</button><button id="bpmHalf" aria-label="Metade do andamento">÷2</button><button id="bpmDbl" aria-label="Dobro do andamento">×2</button></div></div>
       </div>
       <div id="notes">toque um acorde</div>
       <div id="sty"></div>
@@ -262,7 +262,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v9</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v10</div>
   </div>
   </div>
 
@@ -522,6 +522,11 @@ const STYLES={
   hino:{n:'Hino congregacional',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.......',rim:'....x.......x...',hat:'x...x...x...x...'},b:'R...F...R...F...'},
   valsa:{n:'Valsa 3/4',beats:3,steps:12,sw:false,bg:0.9,bt:'finger',fk:['sparse','toms'],t:{kick:'X...........',rim:'....x...x...',hat:'x.x.x.x.x.x.'},b:'R...F...F...'},
   seis8:{n:'Balada 6/8',beats:2,steps:6,sw:false,bg:0.95,bt:'finger',fk:['sparse','toms'],t:{kick:'X.....',snare:'...X..',hat:'xgxxgx'},b:'R..F..'},
+  corinho2:{n:'Corinho de fogo 2 (pegado)',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'finger',fk:['snare','mix'],t:{kick:'X..xX..xX..xX..x',rim:'..x...x...x...x.',hat:'xoxxxoxxxoxxxoxx'},b:'R.R.F.R.R.R.F.R.'},
+  corinholento:{n:'Corinho de fogo lento',beats:4,steps:16,sw:false,bg:0.8,bt:'finger',fk:['toms','mix'],t:{kick:'X...x...X...x.x.',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R...R.F.R...R.F.'},
+  hinoharpa:{n:'Hino marcado (Harpa)',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',fk:['snare','sparse'],t:{kick:'X...X...X...X...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R...R...F...R...'},
+  hinofesta:{n:'Hino festivo',beats:4,steps:16,sw:false,ghost:true,bg:0.8,bt:'finger',fk:['snare','mix'],t:{kick:'X.x.X.x.X.x.X.x.',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.xo'},b:'R.R.F.R.R.R.F.R.'},
+  adoracao2:{n:'Adoração crescente',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.x.....',snare:'........X.......',ride:'x.x.x.x.x.x.x.x.'},b:'R.......R...F...'},
   marcha:{n:'Marcha 2/4',beats:2,steps:8,sw:false,bg:0.8,bt:'finger',fk:['snare','sparse'],t:{kick:'X...X...',rim:'..x...x.',hat:'x.x.x.x.'},b:'R...F...'}
 };
 const GENRES=[
@@ -532,9 +537,9 @@ const GENRES=[
   {n:'Reggae',styles:['reggae','ska']},
   {n:'Country',styles:['country','folk']},
   {n:'Brasil',styles:['samba','pagode','bossa','sertanejo','arrocha']},
-  {n:'Forró',styles:['forro','romantico','corinho','universitario','baiao','xote']},
-  {n:'Louvor',styles:['louvor','intenso','pentecostal','worship','adoracao','gospel']},
-  {n:'Hinos',styles:['hino','valsa','seis8','marcha']}
+  {n:'Forró',styles:['forro','romantico','corinho','corinho2','corinholento','universitario','baiao','xote']},
+  {n:'Louvor',styles:['louvor','intenso','pentecostal','worship','adoracao','adoracao2','gospel']},
+  {n:'Hinos',styles:['hino','hinoharpa','hinofesta','valsa','seis8','marcha']}
 ];
 function locate(key){ for(let g=0;g<GENRES.length;g++){ const s=GENRES[g].styles.indexOf(key); if(s>=0) return {g,s}; } return null; }
 
@@ -661,7 +666,7 @@ const KEYS_PEDAL=1;
 const $=id=>document.getElementById(id);
 let ctx=null,master=null,comp=null,drumBus=null,bassBus=null,noiseBuf=null;
 const S={playing:false,bpm:100,g:0,s:0,pend:null,step:0,bar:0,next:0,swing:0,section:'A',fillMode:-1,manualFill:false,
-  crashMode:'chord',chordChanged:false,chordKey:null,chord:null,lastCrashBar:-99,crashAfterFill:false,
+  tempoOnStyle:true,crashMode:'chord',chordChanged:false,chordKey:null,chord:null,lastCrashBar:-99,crashAfterFill:false,
   autoTempo:false,autoStyle:false,smartOn:true,smart:60,autoSec:true,entry:'now',autoStop:8,dynamic:true,energy:0.6,velEma:80,
   queue:[],lastOnsetMs:0,openHat:null,jump:0,skipCh10:true,midiIn:'all',drumVol:80,bassVol:65,plan:null,hot:0,cool:0,eHist:[]};
 const held=new Map();
@@ -1099,7 +1104,7 @@ function learnPulse(){
 }
 // Travamento rápido: o intervalo entre o 1º e o 2º acorde dá o andamento.
 // O acorde pode cair a 1/2, 1, 2 ou 4 tempos de distância; escolhemos o candidato mais plausível.
-const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,valsa:90,seis8:66,marcha:110};
+const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,hinoharpa:92,hinofesta:108,corinho2:138,corinholento:108,adoracao2:64,valsa:90,seis8:66,marcha:110};
 function pickBeatBpm(d,cur){
   const prior=STYLE_TEMPO[(S.pend?GENRES[S.pend.g].styles[Math.min(S.pend.s,GENRES[S.pend.g].styles.length-1)]:styleKey())]||105;
   let best=null;
@@ -1137,6 +1142,8 @@ function updateTempo(){
   if(Math.abs(e.bpm/S.bpm-1)<0.12){ setBpm(S.bpm*0.65+e.bpm*0.35); S.jump=0; }
   else if(++S.jump>=2){ setBpm(e.bpm); S.jump=0; }
 }
+function styleTempo(g,sIdx){ const k=GENRES[g].styles[Math.min(sIdx,GENRES[g].styles.length-1)]; return STYLE_TEMPO[k]||105; }
+function applyStyleTempo(force){ if(!force&&!S.tempoOnStyle) return; const b=styleTempo(K.genre.get(),K.style.get()); S.autoTempo=false; setLed('ldAutoTempo',false); setBpm(b); S.tempoLocked=false; save(); }
 function setBpm(b){ S.bpm=Math.max(50,Math.min(200,b)); $('bpmnum').textContent=Math.round(S.bpm); if(K.tempo) K.tempo.set(Math.round(S.bpm)); }
 function updateChord(){
   const notes=[...held.keys()].filter(inChordZone);
@@ -1214,20 +1221,21 @@ function makeKnob(host,o){
   };
   const curT=()=>n>1?val/(n-1):(n===1?0:(val-o.min)/(o.max-o.min));
   let sx=0,sy=0,st=0,down=false,active=false,touch=false,pid=null;
-  const hit=host.querySelector('.khit');
-  hit.addEventListener('pointerdown',e=>{
+  // listeners no host: build() recria o .khit (ex.: ao trocar o gênero, o estilo troca de posições)
+  host.addEventListener('pointerdown',e=>{
+    if(!e.target.classList||!e.target.classList.contains('khit')) return;
     down=true; active=false; pid=e.pointerId; sx=e.clientX; sy=e.clientY; st=curT();
-    try{ hit.setPointerCapture(pid); }catch(_){}
+    try{ host.setPointerCapture(pid); }catch(_){}
     e.preventDefault();
   });
-  hit.addEventListener('pointermove',e=>{
+  host.addEventListener('pointermove',e=>{
     if(!down||e.pointerId!==pid) return;
     const dx=e.clientX-sx, dy=sy-e.clientY;
     if(!active){ if(Math.hypot(dx,dy)<3) return; active=true; }   // toque simples não muda nada
-    setT(st+(dx+dy)/(e.pointerType==='mouse'?200:(n?Math.max(80,n*16):130)),true);       // qualquer direção gira: direita/cima aumenta
+    setT(st+(dx+dy)/(e.pointerType==='mouse'?200:(n?Math.min(160,Math.max(60,(n-1)*22)):130)),true);       // qualquer direção gira: direita/cima aumenta
   });
   const end=e=>{ const wasTap=down&&!active&&e&&e.type==='pointerup'; down=false; active=false; if(wasTap&&o.onTap) o.onTap(); };
-  hit.addEventListener('pointerup',end); hit.addEventListener('pointercancel',e=>{ down=false; active=false; }); hit.addEventListener('lostpointercapture',end);
+  host.addEventListener('pointerup',end); host.addEventListener('pointercancel',e=>{ down=false; active=false; }); host.addEventListener('lostpointercapture',end);
   const step=d=>{ const v=clamp(val+d*(n?1:(o.step||1))); if(v!==val){ val=v; render(); if(o.onInput) o.onInput(val); } };
   host.addEventListener('wheel',e=>{ e.preventDefault(); step(e.deltaY<0?1:-1); },{passive:false});
   host.addEventListener('keydown',e=>{
@@ -1293,12 +1301,16 @@ function setLed(id,on){ $(id).classList.toggle('on',!!on); }
 function boot(){
   K.tempo=makeKnob($('kTempo'),{onTap:()=>openAdj('tempo'),label:'Tempo',min:50,max:200,val:100,def:100,dots:15,step:1,fmt:v=>v+' bpm',onInput:v=>{ S.autoTempo=false; setLed('ldAutoTempo',false); setBpm(v); save(); }});
   K.genre=makeKnob($('kGenre'),{onTap:()=>openAdj('genre'),label:'Gênero',n:GENRES.length,val:0,def:0,fmt:v=>GENRES[v].n,onInput:v=>{
-    const cnt=GENRES[v].styles.length; K.style.setDetents(cnt,Math.min(K.style.get(),cnt-1)); onGenreStyle(v,K.style.get()); }});
-  K.style=makeKnob($('kStyle'),{onTap:()=>openAdj('style'),label:'Estilo',n:GENRES[0].styles.length,val:0,def:0,fmt:v=>{ const g=GENRES[K.genre?K.genre.get():S.g]; return STYLES[g.styles[Math.min(v,g.styles.length-1)]].n; },onInput:v=>onGenreStyle(K.genre.get(),v)});
+    const cnt=GENRES[v].styles.length; K.style.setDetents(cnt,Math.min(K.style.get(),cnt-1)); onGenreStyle(v,K.style.get()); applyStyleTempo(); }});
+  K.style=makeKnob($('kStyle'),{onTap:()=>openAdj('style'),label:'Estilo',n:GENRES[0].styles.length,val:0,def:0,fmt:v=>{ const g=GENRES[K.genre?K.genre.get():S.g]; return STYLES[g.styles[Math.min(v,g.styles.length-1)]].n; },onInput:v=>{ onGenreStyle(K.genre.get(),v); applyStyleTempo(); }});
   K.smart=makeKnob($('kSmart'),{onTap:()=>openAdj('smart'),label:'Smart',min:0,max:100,val:60,def:60,dots:11,step:5,fmt:v=>v+'%',onInput:v=>{ S.smart=v; save(); }});
   K.bass=makeKnob($('kBass'),{onTap:()=>openAdj('bass'),label:'Baixo',min:0,max:100,val:65,def:65,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.bassVol=v; applyVolumes(); save(); }});
   K.drums=makeKnob($('kDrums'),{onTap:()=>openAdj('drums'),label:'Bateria',min:0,max:100,val:80,def:80,dots:11,step:5,fmt:v=>v?v+'%':'mudo',onInput:v=>{ S.drumVol=v; applyVolumes(); save(); }});
 }
+function togUI(){ const b=$('bpmTog'); b.style.opacity=S.tempoOnStyle?1:.45; b.style.borderColor=S.tempoOnStyle?'var(--lcdfg)':''; b.title=S.tempoOnStyle?'Ao trocar o ritmo, o tempo padrão dele é aplicado':'Troca de ritmo não mexe no tempo'; }
+$('bpmDef').onclick=()=>applyStyleTempo(true);
+$('bpmTog').onclick=()=>{ S.tempoOnStyle=!S.tempoOnStyle; togUI(); save(); if(S.tempoOnStyle) applyStyleTempo(true); };
+togUI();
 $('bpmHalf').onclick=()=>{ setBpm(S.bpm/2); save(); };
 $('bpmDbl').onclick=()=>{ setBpm(S.bpm*2); save(); };
 let taps=[];
@@ -1327,7 +1339,7 @@ const bind=(id,key,conv=v=>v,ev='onchange')=>{ $(id)[ev]=e=>{ S[key]=conv(e.targ
 bind('dynamic','dynamic'); bind('autoSec','autoSec'); bind('skipCh10','skipCh10');
 bind('fillMode','fillMode',Number); bind('crashMode','crashMode'); bind('entry','entry'); bind('autoStop','autoStop',Number);
 bind('swing','swing',Number,'oninput'); bind('midiIn','midiIn');
-function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.g,s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,smartOn:S.smartOn,autoSec:S.autoSec,zoneMode:S.zoneMode,split:S.split,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
+function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.g,s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,smartOn:S.smartOn,autoSec:S.autoSec,zoneMode:S.zoneMode,split:S.split,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
 function load(){
   try{
     const p=JSON.parse(localStorage.getItem('bateristaPedal')||'null'); if(!p) return;
@@ -1366,8 +1378,8 @@ $('btnSplitLearn').onclick=()=>{ S.learnSplit=!S.learnSplit; updateZoneUI(); };
 // ---------- MIDI Layer ----------
 function nudge(kind,d){
   const g=K.genre.get(), s=K.style.get();
-  if(kind==='style'){ const c=GENRES[g].styles.length, ns=(s+d+c)%c; K.style.set(ns); onGenreStyle(g,ns); }
-  else { const ng=(g+d+GENRES.length)%GENRES.length; K.genre.set(ng); K.style.setDetents(GENRES[ng].styles.length,Math.min(K.style.get(),GENRES[ng].styles.length-1)); onGenreStyle(ng,K.style.get()); }
+  if(kind==='style'){ const c=GENRES[g].styles.length, ns=(s+d+c)%c; K.style.set(ns); onGenreStyle(g,ns); applyStyleTempo(); }
+  else { const ng=(g+d+GENRES.length)%GENRES.length; K.genre.set(ng); K.style.setDetents(GENRES[ng].styles.length,Math.min(K.style.get(),GENRES[ng].styles.length-1)); onGenreStyle(ng,K.style.get()); applyStyleTempo(); }
 }
 const ACT={
   tempo:{n:'Tempo',t:'knob',k:()=>K.tempo}, genre:{n:'Gênero',t:'knob',k:()=>K.genre}, style:{n:'Estilo',t:'knob',k:()=>K.style},
