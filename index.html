@@ -147,7 +147,9 @@ details.card summary{cursor:pointer;font-weight:600;min-height:32px}
 .pvsum{display:block;color:var(--dim);font-size:11px}
 .libitem.cur{border-color:var(--amber)}
 .bbtns{display:flex;gap:8px;flex-wrap:wrap}
-#btnLock.holding{color:#ff6a4d}
+#btnLock{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#btnLock.holding{color:#ff6a4d;background-image:linear-gradient(90deg,rgba(255,106,77,.55),rgba(255,106,77,.55));background-repeat:no-repeat;background-size:0 100%;animation:lk .7s linear forwards}
+@keyframes lk{to{background-size:100% 100%}}
 #btnLock .led{background:#3a2c0a;box-shadow:inset 0 0 0 2px #1a1405}
 body.locked #btnLock .led{background:var(--amber);box-shadow:0 0 10px 2px rgba(255,194,74,.6)}
 body.locked .pedal,body.locked .pedal *{pointer-events:none}
@@ -262,7 +264,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v12</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v13</div>
   </div>
   </div>
 
@@ -1510,12 +1512,15 @@ $('btnMapClear').onclick=()=>{
 
 // ---------- Travar tela ----------
 let lockTimer=null; const lockBtn=$('btnLock');
-function setLock(v){ document.body.classList.toggle('locked',v); $('lockTxt').textContent=v?'DESTRAVAR':'TRAVAR'; lockBtn.title=v?'Segure por 1 segundo para destravar':'Travar a tela'; }
-lockBtn.addEventListener('pointerdown',()=>{
+let lockPrev=null;
+function setLock(v){ document.body.classList.toggle('locked',v); $('lockTxt').textContent=v?'DESTRAVAR':'TRAVAR'; { const st=$('status'); if(v){ lockPrev=st.textContent; st.textContent='TRAVADO · segure o botão DESTRAVAR até encher'; } else if(lockPrev!=null){ st.textContent=lockPrev; lockPrev=null; } } lockBtn.title=v?'Segure o dedo no botão para destravar':'Travar a tela'; }
+lockBtn.addEventListener('contextmenu',e=>e.preventDefault());
+lockBtn.addEventListener('pointerdown',e=>{
+  try{ lockBtn.setPointerCapture(e.pointerId); }catch(_){}
   if(!document.body.classList.contains('locked')){ setLock(true); return; }
-  lockBtn.classList.add('holding'); lockTimer=setTimeout(()=>{ setLock(false); lockBtn.classList.remove('holding'); },1200);
+  lockBtn.classList.add('holding'); clearTimeout(lockTimer); lockTimer=setTimeout(()=>{ setLock(false); lockBtn.classList.remove('holding'); },700);
 });
-['pointerup','pointerleave','pointercancel'].forEach(t=>lockBtn.addEventListener(t,()=>{ clearTimeout(lockTimer); lockBtn.classList.remove('holding'); }));
+['pointerup','pointercancel'].forEach(t=>lockBtn.addEventListener(t,()=>{ clearTimeout(lockTimer); lockBtn.classList.remove('holding'); }));
 
 // ---------- Presets ----------
 let PV=[], pvCur=null, pvPendingDel=null;
