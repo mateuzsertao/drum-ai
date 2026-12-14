@@ -1,6 +1,6 @@
 // Drum AI+ — service worker: abre offline e atualiza em segundo plano.
 // Ao mudar qualquer arquivo do app, aumente o número da versão abaixo.
-const VERSION = 'drum-ai-v15';
+const VERSION = 'drum-ai-v17';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 
