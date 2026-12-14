@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0}
+html,body{margin:0;overscroll-behavior-y:contain}
 body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   padding:8px max(12px,env(safe-area-inset-left,0px)) 48px max(12px,env(safe-area-inset-right,0px))}
 .wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -262,7 +262,7 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
       <div class="fcol"><button class="foot" id="ftFill" data-ctrl="fill" aria-label="Virada"><i></i></button><span class="t">VIRADA</span></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v10</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v11</div>
   </div>
   </div>
 
@@ -1220,22 +1220,26 @@ function makeKnob(host,o){
     if(v!==val){ val=v; render(); if(emit&&o.onInput) o.onInput(val); }
   };
   const curT=()=>n>1?val/(n-1):(n===1?0:(val-o.min)/(o.max-o.min));
-  let sx=0,sy=0,st=0,down=false,active=false,touch=false,pid=null;
+  let sx=0,sy=0,st=0,ly=0,mode=null,down=false,active=false,touch=false,pid=null;
   // listeners no host: build() recria o .khit (ex.: ao trocar o gênero, o estilo troca de posições)
   host.addEventListener('pointerdown',e=>{
     if(!e.target.classList||!e.target.classList.contains('khit')) return;
-    down=true; active=false; pid=e.pointerId; sx=e.clientX; sy=e.clientY; st=curT();
+    down=true; active=false; mode=null; pid=e.pointerId; sx=e.clientX; sy=e.clientY; st=curT();
     try{ host.setPointerCapture(pid); }catch(_){}
     e.preventDefault();
   });
   host.addEventListener('pointermove',e=>{
     if(!down||e.pointerId!==pid) return;
-    const dx=e.clientX-sx, dy=sy-e.clientY;
-    if(!active){ if(Math.hypot(dx,dy)<3) return; active=true; }   // toque simples não muda nada
-    setT(st+(dx+dy)/(e.pointerType==='mouse'?200:(n?Math.min(160,Math.max(60,(n-1)*22)):130)),true);       // qualquer direção gira: direita/cima aumenta
+    const rx=e.clientX-sx, ry=e.clientY-sy;
+    if(!mode){
+      if(Math.hypot(rx,ry)<6) return;                              // toque simples não muda nada
+      mode=Math.abs(rx)>=Math.abs(ry)*1.2?'knob':'scroll'; active=true; ly=e.clientY;
+    }
+    if(mode==='knob') setT(st+rx/(e.pointerType==='mouse'?200:(n?Math.min(160,Math.max(60,(n-1)*22)):130)),true);   // só o movimento lateral gira
+    else { window.scrollBy(0,ly-e.clientY); ly=e.clientY; }        // movimento vertical rola a página (nunca gira o knob)
   });
-  const end=e=>{ const wasTap=down&&!active&&e&&e.type==='pointerup'; down=false; active=false; if(wasTap&&o.onTap) o.onTap(); };
-  host.addEventListener('pointerup',end); host.addEventListener('pointercancel',e=>{ down=false; active=false; }); host.addEventListener('lostpointercapture',end);
+  const end=e=>{ const wasTap=down&&!active&&e&&e.type==='pointerup'; down=false; active=false; mode=null; if(wasTap&&o.onTap) o.onTap(); };
+  host.addEventListener('pointerup',end); host.addEventListener('pointercancel',e=>{ down=false; active=false; mode=null; }); host.addEventListener('lostpointercapture',end);
   const step=d=>{ const v=clamp(val+d*(n?1:(o.step||1))); if(v!==val){ val=v; render(); if(o.onInput) o.onInput(val); } };
   host.addEventListener('wheel',e=>{ e.preventDefault(); step(e.deltaY<0?1:-1); },{passive:false});
   host.addEventListener('keydown',e=>{
