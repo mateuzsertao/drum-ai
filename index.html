@@ -178,6 +178,11 @@ body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(25
 #zone{margin-top:2px;font-size:11px;opacity:.7;overflow-wrap:anywhere}
 .zrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .zrow select{flex:1;min-width:200px;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:9px;min-height:44px;color:var(--fg)}
+.fxg{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0}
+.fxb{display:flex;flex-direction:column;gap:6px}
+.fxr{display:grid;grid-template-columns:64px 1fr 34px;align-items:center;gap:8px;font-size:13px}
+.fxr input{width:100%;accent-color:var(--red);min-width:0}
+.fxr em{font-style:normal;text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
 .zrow input[type=range]{flex:1;min-width:140px;accent-color:var(--red)}
 #splitName{font:700 18px var(--mono);min-width:3ch;text-align:right;color:var(--amber)}
 .key.w.solo{background:#c9d3ec}
@@ -286,7 +291,7 @@ body.locked #tabs{pointer-events:none;opacity:.55}
       <div class="fmid"><div id="kLoop" data-ctrl="loopVol"></div><button class="fillmini" id="ftFill" data-ctrl="fill" aria-label="Virada. Segurar faz paradinha">VIRADA</button></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v23</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v26</div>
   </div>
   </div>
 
@@ -358,6 +363,22 @@ body.locked #tabs{pointer-events:none;opacity:.55}
     <p class="note">Os arquivos importados ficam guardados no aparelho. Depois é só escolher Bateria ou Baixo em cada um. O mesmo SF2 General MIDI pode servir para os dois.</p>
   </div>
 
+  <div class="card" id="fxCard">
+    <div class="lbl">Efeitos (valem para SF2 e sons internos)</div>
+    <div class="fxg">
+      <div class="fxb"><b>Bateria</b>
+        <label class="fxr"><span>Reverb</span><input type="range" id="fx_d_rev" min="0" max="100" value="0" aria-label="Reverb da bateria"><em id="fxv_d_rev">0</em></label>
+        <label class="fxr"><span>Chorus</span><input type="range" id="fx_d_cho" min="0" max="100" value="0" aria-label="Chorus da bateria"><em id="fxv_d_cho">0</em></label>
+        <label class="fxr"><span>Delay</span><input type="range" id="fx_d_del" min="0" max="100" value="0" aria-label="Delay da bateria"><em id="fxv_d_del">0</em></label>
+      </div>
+      <div class="fxb"><b>Baixo</b>
+        <label class="fxr"><span>Reverb</span><input type="range" id="fx_b_rev" min="0" max="100" value="0" aria-label="Reverb da baixo"><em id="fxv_b_rev">0</em></label>
+        <label class="fxr"><span>Chorus</span><input type="range" id="fx_b_cho" min="0" max="100" value="0" aria-label="Chorus da baixo"><em id="fxv_b_cho">0</em></label>
+        <label class="fxr"><span>Delay</span><input type="range" id="fx_b_del" min="0" max="100" value="0" aria-label="Delay da baixo"><em id="fxv_b_del">0</em></label>
+      </div>
+    </div>
+    <div class="row"><button class="btn" id="fxReset">Zerar efeitos</button><span class="hint" style="font-size:12px;opacity:.7">Delay no tempo da música (colcheia pontuada). Use pouco.</span></div>
+  </div>
   </section>
   <section class="tab" id="tab-set" aria-label="Ajustes">
   <details class="card" open>
@@ -545,6 +566,7 @@ const STYLES={
   shuffle:{tt:true,fx:['roll','snare'],n:'Shuffle / blues',beats:4,steps:12,sw:false,bg:0.9,bt:'finger',t:{kick:'X.....X.....',snare:'...X.....X..',hat:'x.xx.xx.xx.x'},b:'R..T..F..S..'},
   jazz:{tt:true,fx:['syncop','sparse'],n:'Jazz swing',beats:4,steps:12,sw:false,walk:true,bg:0.95,bt:'upright',fk:['snare','mix'],t:{kick:'g..g..g..g..',hat:'...x.....x..',ride:'x..x.xx..x.x'},b:'R...........'},
   reggae:{tt:true,fx:['sparse','flam'],n:'Reggae',beats:4,steps:16,sw:false,bg:0.5,bt:'finger',t:{kick:'........X.......',rim:'........X.......',hat:'..x...x...x...x.'},b:'....r...R..F..r.'},
+  reggae2:{tt:true,fx:['sparse','flam','roll'],n:'Reggae 2 e 4 (colcheias)',beats:4,steps:16,sw:false,bg:0.55,bt:'finger',t:{kick:'X.......x.......',rim:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R.....r.R..F..r.'},
   ska:{fx:['roll','snare'],n:'Ska',beats:4,steps:16,sw:false,bg:0.6,bt:'pick',t:{kick:'X...X...X...X...',snare:'....X.......X...',hat:'..x...x...x...x.'},b:'R.R.R.R.R.R.R.R.'},
   country:{fx:['snare','roll'],n:'Country 2/4',beats:4,steps:16,sw:false,bg:0.7,bt:'upright',t:{kick:'X.......X.......',snare:'g.g.X.g.g.g.X.g.'},b:'R.......F.......'},
   folk:{fx:['sparse','snare'],xs:true,n:'Folk',beats:4,steps:16,sw:false,bg:0.85,bt:'upright',t:{kick:'X.......x.x.....',snare:'g...x...g...x...',hat:'x.x.x.x.x.x.x.x.'},b:'R.......F.R.....'},
@@ -580,7 +602,7 @@ const GENRES=[
   {n:'Pop',styles:['pop','balada','acustico','dance']},
   {n:'Funk',styles:['funk','disco','rnb','hiphop']},
   {n:'Jazz/Blues',styles:['shuffle','jazz']},
-  {n:'Reggae',styles:['reggae','ska']},
+  {n:'Reggae',styles:['reggae','reggae2','ska']},
   {n:'Country',styles:['country','folk']},
   {n:'Brasil',styles:['samba','pagode','bossa','sertanejo','arrocha']},
   {n:'Forró',styles:['forro','romantico','corinho','corinho2','corinholento','universitario','baiao','xote']},
@@ -766,11 +788,11 @@ function bassMidi(d,ch){
 
 const KEYS_PEDAL=1;
 const $=id=>document.getElementById(id);
-let ctx=null,master=null,comp=null,drumBus=null,bassBus=null,loopBus=null,noiseBuf=null,synBus=null,CURPAN=0;
+let ctx=null,master=null,comp=null,drumBus=null,bassBus=null,loopBus=null,FX=null,noiseBuf=null,synBus=null,CURPAN=0;
 const S={playing:false,bpm:100,g:0,s:0,pend:null,step:0,bar:0,next:0,swing:0,section:'A',fillMode:-1,manualFill:false,
   followFeel:true,feelR:0.5,feelN:0,feelT:0,feelAmt:0,learn:[],learnN:0,trans:{},chordByKey:{},chordBar0:0,lastSection:null,breakNow:false,tempoOnStyle:true,kitSel:'auto',bassSel:'auto',crashMode:'chord',chordChanged:false,chordKey:null,chord:null,lastCrashBar:-99,crashAfterFill:false,
   autoTempo:false,autoStyle:false,smartOn:true,smart:60,autoSec:true,entry:'now',autoStop:8,dynamic:true,energy:0.6,velEma:80,
-  queue:[],lastOnsetMs:0,openHat:null,jump:0,skipCh10:true,midiIn:'all',drumVol:80,bassVol:65,loopVol:50,loop:{phase:'off',data:null,rec:[],log:[],bar0:0,pass:0,startedBand:false},plan:null,hot:0,cool:0,eHist:[]};
+  queue:[],lastOnsetMs:0,openHat:null,jump:0,skipCh10:true,midiIn:'all',drumVol:80,bassVol:65,loopVol:50,fx:{d:{rev:15,cho:0,del:0},b:{rev:8,cho:0,del:0}},loop:{phase:'off',data:null,rec:[],log:[],bar0:0,pass:0,startedBand:false},plan:null,hot:0,cool:0,eHist:[]};
 const held=new Map();
 S.keepAwake=true; S.zoneMode='below'; S.split=59; S.learnSplit=false; S.t0=0; S.anchor=null; S.tempoLocked=false;
 let onsets=[], chordTimer=null, hist=[], schedTimer=null, rnd=mulberry32((Date.now()^0x9e3779b9)>>>0);
@@ -789,7 +811,7 @@ function initAudio(){
   master=ctx.createGain(); master.gain.value=0.9;
   drumBus=ctx.createGain(); bassBus=ctx.createGain(); loopBus=ctx.createGain();
   drumBus.connect(master); bassBus.connect(master); loopBus.connect(master); master.connect(comp); comp.connect(ctx.destination);
-  applyVolumes();
+  buildFx(); applyVolumes();
   noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
   const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
   // bateria sintetizada: saturação suave (cola os sons) + sala curta
@@ -799,6 +821,52 @@ function initAudio(){
   const rv=ctx.createConvolver(), n=Math.floor(ctx.sampleRate*0.9), ir=ctx.createBuffer(2,n,ctx.sampleRate);
   for(let c=0;c<2;c++){ const a=ir.getChannelData(c); let lp=0; for(let i=0;i<n;i++){ const e=Math.pow(1-i/n,3.2); lp+=(Math.random()*2-1-lp)*0.35; a[i]=lp*e*(i<ctx.sampleRate*0.012?i/(ctx.sampleRate*0.012):1); } }
   rv.buffer=ir; const wet=ctx.createGain(); wet.gain.value=0.2; synBus.connect(rv); rv.connect(wet); wet.connect(drumBus);
+}
+// ---------- Efeitos por papel (bateria / baixo): reverb, chorus e delay ----------
+function buildFx(){
+  const rv=ctx.createConvolver(), n=Math.floor(ctx.sampleRate*1.7), ir=ctx.createBuffer(2,n,ctx.sampleRate);
+  for(let c=0;c<2;c++){ const a=ir.getChannelData(c); let lp=0; for(let i=0;i<n;i++){ const e=Math.pow(1-i/n,2.6); lp+=(Math.random()*2-1-lp)*0.28; a[i]=lp*e*(i<ctx.sampleRate*0.012?i/(ctx.sampleRate*0.012):1)*1.6; } }
+  rv.buffer=ir; const rvOut=ctx.createGain(); rvOut.gain.value=1; rv.connect(rvOut); rvOut.connect(master);
+  FX={};
+  for(const [r,bus] of [['d',drumBus],['b',bassBus]]){
+    const f={}; 
+    f.rv=ctx.createGain(); f.rv.gain.value=0; bus.connect(f.rv); f.rv.connect(rv);
+    f.ch=ctx.createGain(); f.ch.gain.value=0; f.chPan=[];
+    [[0.017,0.55,-0.8],[0.027,0.8,0.8]].forEach(([base,rate,pan])=>{
+      const d=ctx.createDelay(0.1); d.delayTime.value=base;
+      const lfo=ctx.createOscillator(), dep=ctx.createGain(); lfo.frequency.value=rate*(r==='b'?0.9:1); dep.gain.value=0.0035; lfo.connect(dep); dep.connect(d.delayTime); lfo.start();
+      const p=ctx.createStereoPanner(); p.pan.value=pan; bus.connect(d); d.connect(p); p.connect(f.ch);
+    });
+    f.ch.connect(master);
+    f.dl=ctx.createGain(); f.dl.gain.value=0; const dn=ctx.createDelay(2), fb=ctx.createGain(), lpf=ctx.createBiquadFilter(), out=ctx.createGain();
+    lpf.type='lowpass'; lpf.frequency.value=2600; fb.gain.value=0.38; out.gain.value=0.8; dn.delayTime.value=0.375;
+    bus.connect(f.dl); f.dl.connect(dn); dn.connect(lpf); lpf.connect(fb); fb.connect(dn); lpf.connect(out); out.connect(master);
+    f.dn=dn; FX[r]=f;
+  }
+  applyFx();
+}
+function applyFx(){
+  if(!ctx||!FX) return; const now=ctx.currentTime, tm=Math.min(1.9,60/Math.max(40,S.bpm)*0.75);
+  for(const r of ['d','b']){
+    const v=S.fx[r], f=FX[r];
+    f.rv.gain.setTargetAtTime(Math.pow(v.rev/100,1.3)*0.9,now,0.03);
+    f.ch.gain.setTargetAtTime(Math.pow(v.cho/100,1.2)*0.8,now,0.03);
+    f.dl.gain.setTargetAtTime(Math.pow(v.del/100,1.2)*0.7,now,0.03);
+    f.dn.delayTime.setTargetAtTime(tm,now,0.08);
+  }
+}
+function fxClean(x){
+  const o={d:{rev:15,cho:0,del:0},b:{rev:8,cho:0,del:0}}; if(!x||typeof x!=='object') return o;
+  for(const r of ['d','b']) for(const k of ['rev','cho','del']){ const v=Math.round(+(x[r]&&x[r][k])); if(v>=0&&v<=100) o[r][k]=v; }
+  return o;
+}
+function fxSync(){ for(const r of ['d','b']) for(const k of ['rev','cho','del']){ $('fx_'+r+'_'+k).value=S.fx[r][k]; $('fxv_'+r+'_'+k).textContent=S.fx[r][k]; } }
+function fxBind(){
+  for(const r of ['d','b']) for(const k of ['rev','cho','del']){
+    $('fx_'+r+'_'+k).addEventListener('input',e=>{ S.fx[r][k]=+e.target.value; $('fxv_'+r+'_'+k).textContent=e.target.value; applyFx(); save(); });
+  }
+  $('fxReset').onclick=()=>{ S.fx={d:{rev:0,cho:0,del:0},b:{rev:0,cho:0,del:0}}; fxSync(); applyFx(); save(); };
+  fxSync();
 }
 function applyVolumes(){ if(!ctx) return; drumBus.gain.value=S.drumVol/100; bassBus.gain.value=S.bassVol/100*0.9; loopBus.gain.value=Math.pow(S.loopVol/100,1.5)*0.9; }
 function env(g,t,peak,dur){
@@ -903,7 +971,7 @@ const KIT_BY_STYLE={forro:'forro',romantico:'forro',corinho:'forro',corinho2:'fo
   worship:'suave',adoracao:'suave',adoracao2:'suave',gospel:'suave',balada:'suave',seis8:'suave',valsa:'suave',
   louvor:'ac',intenso:'rock',pentecostal:'rock',hino:'ac',hinoharpa:'ac',hinofesta:'ac',marcha:'ac',
   rock:'rock',punk:'rock',metal:'rock',indie:'ac',meiotempo:'ac',pop:'ac',acustico:'ac',dance:'e909',disco:'e909',funk:'ac',rnb:'ac',hiphop:'e808',
-  shuffle:'ac',jazz:'jazz',bossa:'jazz',country:'ac',folk:'ac',samba:'ac',pagode:'ac',sertanejo:'ac',arrocha:'ac',reggae:'ac',ska:'ac'};
+  shuffle:'ac',jazz:'jazz',bossa:'jazz',country:'ac',folk:'ac',samba:'ac',pagode:'ac',sertanejo:'ac',arrocha:'ac',reggae:'ac',reggae2:'ac',ska:'ac'};
 function kitKey(){ const k=S.kitSel||'auto'; return k==='auto'?(KIT_BY_STYLE[styleKey()]||'std'):k; }
 function chokeOpen(t){ if(S.openHat){ try{ S.openHat.gain.cancelScheduledValues(t); S.openHat.gain.setTargetAtTime(0.0001,t,0.01);}catch(e){} S.openHat=null; } }
 const BASSP={
@@ -1316,6 +1384,7 @@ function computeEnergy(){
 }
 const AUTO_STYLE=[[70,'adoracao'],[90,'balada'],[120,'louvor'],[145,'rock'],[999,'punk']];
 function onBarStart(){
+  applyFx();
   if(S.pend){ S.g=S.pend.g; S.s=S.pend.s; S.pend=null; buildSteps(); syncKnobs(); save(); }
   if(S.autoStyle&&S.bar>0&&S.bar%4===0){
     const key=AUTO_STYLE.find(a=>S.bpm<a[0])[1], loc=locate(key);
@@ -1447,7 +1516,7 @@ function learnPulse(){
 }
 // Travamento rápido: o intervalo entre o 1º e o 2º acorde dá o andamento.
 // O acorde pode cair a 1/2, 1, 2 ou 4 tempos de distância; escolhemos o candidato mais plausível.
-const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,hinoharpa:92,hinofesta:108,corinho2:138,corinholento:108,adoracao2:64,valsa:90,seis8:66,marcha:110};
+const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,reggae2:78,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,hinoharpa:92,hinofesta:108,corinho2:170,corinholento:108,adoracao2:64,valsa:90,seis8:66,marcha:110};
 function pickBeatBpm(d,cur){
   const prior=STYLE_TEMPO[(S.pend?GENRES[S.pend.g].styles[Math.min(S.pend.s,GENRES[S.pend.g].styles.length-1)]:styleKey())]||105;
   let best=null;
@@ -1718,6 +1787,7 @@ async function keepAwakeApply(){
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwakeApply(); });
 document.addEventListener('pointerdown',()=>{ if(S.keepAwake&&!wakeSent) keepAwakeApply(); },true);
+fxBind();
 $('keepAwake').onchange=e=>{ S.keepAwake=e.target.checked; save(); keepAwakeApply(); };
 $('btnBoot').onclick=async()=>{ initAudio(); keepAwakeApply(); await ctx.resume(); await initMidi(); $('boot').hidden=true; };
 const press=(el,on)=>{ el.addEventListener('pointerdown',()=>el.classList.add('down')); ['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>el.classList.remove('down'))); el.addEventListener('click',on); };
@@ -1750,15 +1820,16 @@ const bind=(id,key,conv=v=>v,ev='onchange')=>{ $(id)[ev]=e=>{ S[key]=conv(e.targ
 bind('dynamic','dynamic'); bind('followFeel','followFeel'); bind('autoSec','autoSec'); bind('skipCh10','skipCh10');
 bind('fillMode','fillMode',Number); bind('crashMode','crashMode'); bind('entry','entry'); bind('autoStop','autoStop',Number);
 bind('swing','swing',Number,'oninput'); bind('midiIn','midiIn');
-function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.pend?S.pend.g:S.g,s:S.pend?S.pend.s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,loopVol:S.loopVol,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,kitSel:S.kitSel,bassSel:S.bassSel,smartOn:S.smartOn,autoSec:S.autoSec,followFeel:S.followFeel,zoneMode:S.zoneMode,split:S.split,keepAwake:S.keepAwake,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
+function save(){ try{ localStorage.setItem('bateristaPedal',JSON.stringify({g:S.pend?S.pend.g:S.g,s:S.pend?S.pend.s:S.s,swing:S.swing,drumVol:S.drumVol,bassVol:S.bassVol,loopVol:S.loopVol,fx:S.fx,smart:S.smart,fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoTempo:S.autoTempo,autoStyle:S.autoStyle,tempoOnStyle:S.tempoOnStyle,kitSel:S.kitSel,bassSel:S.bassSel,smartOn:S.smartOn,autoSec:S.autoSec,followFeel:S.followFeel,zoneMode:S.zoneMode,split:S.split,keepAwake:S.keepAwake,v:2,bpm:Math.round(S.bpm)})); }catch(e){} }
 function load(){
   try{
     const p=JSON.parse(localStorage.getItem('bateristaPedal')||'null'); if(!p) return;
     p.autoTempo=false; p.autoStyle=false;                    // automáticos sempre começam desligados
-    Object.assign(S,p);
+    Object.assign(S,p); S.fx=fxClean(p.fx);
     if(!GENRES[S.g]) S.g=0;
     S.s=Math.min(S.s,GENRES[S.g].styles.length-1);
     $('swing').value=S.swing; $('fillMode').value=String(S.fillMode); $('crashMode').value=S.crashMode;
+    try{ fxSync(); }catch(e){}
     $('keepAwake').checked=S.keepAwake!==false; S.keepAwake=S.keepAwake!==false;
     $('entry').value=S.entry; $('autoStop').value=String(S.autoStop);
     $('dynamic').checked=S.dynamic; $('followFeel').checked=S.followFeel!==false; $('autoSec').checked=S.autoSec;
@@ -1944,7 +2015,7 @@ function pvStore(){
 function pvSnapshot(withSounds){
   return {v:1,bpm:Math.round(S.bpm),style:styleKey(),smart:S.smart,bassVol:S.bassVol,drumVol:S.drumVol,swing:S.swing,
     fillMode:S.fillMode,crashMode:S.crashMode,entry:S.entry,autoStop:S.autoStop,dynamic:S.dynamic,autoSec:S.autoSec,
-    autoTempo:S.autoTempo,autoStyle:S.autoStyle,smartOn:S.smartOn,zoneMode:S.zoneMode,split:S.split,kitSel:S.kitSel,bassSel:S.bassSel,loopVol:S.loopVol,
+    autoTempo:S.autoTempo,autoStyle:S.autoStyle,smartOn:S.smartOn,zoneMode:S.zoneMode,split:S.split,kitSel:S.kitSel,bassSel:S.bassSel,loopVol:S.loopVol,fx:S.fx,
     loop:S.loop.data?{len:S.loop.data.len,ev:S.loop.data.ev.map(e=>({b:e.b,f:e.f,n:e.n}))}:null,
     sounds:withSounds?{drums:SEL.drums||null,bass:SEL.bass||null}:null};
 }
@@ -1959,6 +2030,7 @@ function pvApply(d){
   S.smart=pvNum(d.smart,0,100,60); K.smart.set(S.smart);
   S.bassVol=pvNum(d.bassVol,0,100,65); K.bass.set(S.bassVol);
   S.drumVol=pvNum(d.drumVol,0,100,80); K.drums.set(S.drumVol);
+  if(d.fx) { S.fx=fxClean(d.fx); fxSync(); applyFx(); }
   S.loopVol=pvNum(d.loopVol,0,100,S.loopVol); K.loopVol.set(S.loopVol); applyVolumes();
   if(d.loop!==undefined){ const L=S.loop; L.data=loopClean(d.loop); L.rec=[]; L.log=[]; L.phase=L.data?'idle':'off'; loopPersist(); loopLed(); }
   S.swing=pvNum(d.swing,0,100,0); $('swing').value=S.swing;
