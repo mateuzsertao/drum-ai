@@ -291,7 +291,7 @@ body.locked #tabs{pointer-events:none;opacity:.55}
       <div class="fmid"><div id="kLoop" data-ctrl="loopVol"></div><button class="fillmini" id="ftFill" data-ctrl="fill" aria-label="Virada. Segurar faz paradinha">VIRADA</button></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v26</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v27</div>
   </div>
   </div>
 
@@ -581,12 +581,12 @@ const STYLES={
   romantico:{tt:true,fx:['sparse','syncop'],xs:true,n:'Forró romântico',beats:4,steps:16,sw:false,bg:0.85,bt:'finger',t:{kick:'X..x..x.X..x....',rim:'....x.......x...',hat:'xgxgxgxgxgxgxgxg'},b:'R.....F.R.......'},
   corinho:{tt:true,fx:['syncop','roll','mix'],n:'Corinho de fogo',beats:4,steps:16,sw:false,bg:0.65,bt:'finger',fk:['snare','mix'],t:{kick:'X.x.X.x.X.x.X.x.',rim:'..x...x...x...x.',hat:'xgogxgogxgogxgog'},b:'R.R.F.R.R.R.F.R.'},
   universitario:{fx:['syncop','roll'],n:'Forró universitário',beats:4,steps:16,sw:false,ghost:true,kvar:true,bg:0.7,bt:'finger',t:{kick:'X...X...X...X...',snare:'....X.......X...',hat:'xgogxgogxgogxgog'},b:'R.R.R.R.R.R.R.R.'},
-  louvor:{fx:['roll','cascade','mix'],n:'Louvor animado',beats:4,steps:16,sw:false,ghost:true,kvar:true,bg:0.8,bt:'pick',t:{kick:'X.....x.X.x.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.F.'},
-  intenso:{fx:['roll','cascade','mix'],n:'Louvor intenso',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',t:{kick:'X.x.X...X.x.X...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.xo'},b:'R.R.R.R.R.R.R.R.'},
-  pentecostal:{fx:['roll','cascade','flam'],n:'Pentecostal agitado',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',fk:['snare','mix'],t:{kick:'X...X...X...X...',snare:'x.x.X.x.x.x.X.x.',ride:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.R.'},
-  worship:{fx:['sparse','cascade'],xs:true,n:'Worship',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','mix'],t:{kick:'X.....x.X.......',snare:'........X.......',hat:'x.x.x.x.x.x.x.xo',tl:'g.......g.......'},b:'R.......R.....F.'},
-  adoracao:{fx:['sparse','cascade'],xs:true,n:'Adoração',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.....x...x.....',snare:'........X.......',hat:'x.g.x.g.x.g.x.g.'},b:'R.......r...F...'},
-  gospel:{fx:['cascade','roll','flam'],n:'Gospel 12/8',beats:4,steps:12,sw:false,bg:0.9,bt:'finger',fk:['toms','mix'],t:{kick:'X..x..X.....',snare:'...X.....X..',hat:'xgxxgxxgxxgx'},b:'R..r..F..r..'},
+  louvor:{lead:true,fx:['roll','cascade','mix'],n:'Louvor animado',beats:4,steps:16,sw:false,ghost:true,kvar:true,bg:0.8,bt:'pick',t:{kick:'X.....x.X.x.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.F.'},
+  intenso:{lead:true,fx:['roll','cascade','mix'],n:'Louvor intenso',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',t:{kick:'X.x.X...X.x.X...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.xo'},b:'R.R.R.R.R.R.R.R.'},
+  pentecostal:{lead:true,fx:['roll','cascade','flam'],n:'Pentecostal agitado',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',fk:['snare','mix'],t:{kick:'X...X...X...X...',snare:'x.x.X.x.x.x.X.x.',ride:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.R.'},
+  worship:{lead:true,fx:['sparse','cascade'],xs:true,n:'Worship',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','mix'],t:{kick:'X.....x.X.......',snare:'........X.......',hat:'x.x.x.x.x.x.x.xo',tl:'g.......g.......'},b:'R.......R.....F.'},
+  adoracao:{lead:true,fx:['sparse','cascade'],xs:true,n:'Adoração',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.....x...x.....',snare:'........X.......',hat:'x.g.x.g.x.g.x.g.'},b:'R.......r...F...'},
+  gospel:{lead:true,fx:['cascade','roll','flam'],n:'Gospel 12/8',beats:4,steps:12,sw:false,bg:0.9,bt:'finger',fk:['toms','mix'],t:{kick:'X..x..X.....',snare:'...X.....X..',hat:'xgxxgxxgxxgx'},b:'R..r..F..r..'},
   hino:{fx:['sparse','snare'],xs:true,n:'Hino congregacional',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.......',rim:'....x.......x...',hat:'x...x...x...x...'},b:'R...F...R...F...'},
   valsa:{tt:true,xs:true,n:'Valsa 3/4',beats:3,steps:12,sw:false,bg:0.9,bt:'finger',fk:['sparse','toms'],t:{kick:'X...........',rim:'....x...x...',hat:'x.x.x.x.x.x.'},b:'R...F...F...'},
   seis8:{tt:true,xs:true,n:'Balada 6/8',beats:2,steps:6,sw:false,bg:0.95,bt:'finger',fk:['sparse','toms'],t:{kick:'X.....',snare:'...X..',hat:'xgxxgx'},b:'R..F..'},
@@ -594,7 +594,7 @@ const STYLES={
   corinholento:{tt:true,fx:['syncop','mix'],n:'Corinho de fogo lento',beats:4,steps:16,sw:false,bg:0.8,bt:'finger',fk:['toms','mix'],t:{kick:'X...x...X...x.x.',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R...R.F.R...R.F.'},
   hinoharpa:{fx:['snare','roll'],xs:true,n:'Hino marcado (Harpa)',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',fk:['snare','sparse'],t:{kick:'X...X...X...X...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R...R...F...R...'},
   hinofesta:{fx:['roll','cascade','snare'],n:'Hino festivo',beats:4,steps:16,sw:false,ghost:true,bg:0.8,bt:'finger',fk:['snare','mix'],t:{kick:'X.x.X.x.X.x.X.x.',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.xo'},b:'R.R.F.R.R.R.F.R.'},
-  adoracao2:{fx:['sparse','cascade','roll'],xs:true,n:'Adoração crescente',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.x.....',snare:'........X.......',ride:'x.x.x.x.x.x.x.x.'},b:'R.......R...F...'},
+  adoracao2:{lead:true,fx:['sparse','cascade','roll'],xs:true,n:'Adoração crescente',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.x.....',snare:'........X.......',ride:'x.x.x.x.x.x.x.x.'},b:'R.......R...F...'},
   marcha:{tt:true,fx:['roll','snare'],n:'Marcha 2/4',beats:2,steps:8,sw:false,bg:0.8,bt:'finger',fk:['snare','sparse'],t:{kick:'X...X...',rim:'..x...x.',hat:'x.x.x.x.'},b:'R...F...'}
 };
 const GENRES=[
@@ -1458,10 +1458,20 @@ function scheduleStep(){
     const dm=0.85+0.3*(1-S.energy);                                                              // mais quente = mais curto e marcado
     playBass(bassMidi(be.d,S.chord),t+jit()+0.003,Math.min(1.1,be.v*bm*(dead?0.6:1)*acc*(1+(Math.random()-0.5)*0.12)),dead?stepDur*0.4:be.len*stepDur*(st.bg||0.85)*(be.len>spb?1:dm),bassType(st));
   }
+  if(st.lead&&S.smartOn&&S.smart>0&&S.bassVol>0&&S.chord&&!plan.brk){                  // louvor: corre pela escala até a raiz do próximo acorde (ex.: A, B, D)
+    const h=Math.max(1,Math.round(spb/2));
+    if(S.step===n-3*h){ const pr=predictNext(); S.leadPr=(pr&&Math.random()<pr.conf*0.7*(S.smart/100))?pr:null; }
+    if(S.leadPr&&(S.step===n-3*h||S.step===n-2*h)){
+      const pm=bassMidi('R',S.leadPr.chord), cm=bassMidi('R',S.chord), up=pm>=cm, minor=/^[A-G][#b]?m(?!aj)/.test(S.leadPr.chord.name||'');
+      const run=up?(minor?[pm-5,pm-4]:[pm-5,pm-3]):[pm+5,pm+2];
+      let m=run[S.step===n-3*h?0:1]; if(m<28) m+=12;
+      const bm=S.dynamic?(0.6+0.5*S.energy):0.85; cutBass(t); playBass(m,t+jit(),Math.min(1,0.72*bm),Math.max(0.1,stepDur*h*0.85),bassType(st));
+    }
+  }
   if(S.smartOn&&S.smart>0&&S.bassVol>0&&S.chord&&!plan.brk&&!be&&S.step===n-Math.max(1,Math.round(spb/2))){   // antecipa o próximo acorde (já conhecido pelo que você tocou)
-    const pr=predictNext();
-    if(pr&&Math.random()<pr.conf*0.85*(S.smart/100)){
-      const pm=bassMidi('R',pr.chord), cur=bassMidi('R',S.chord), push=(S.bar%2===0)||Math.abs(pm-cur)<=1;
+    const pr=S.leadPr||predictNext(); const forced=!!S.leadPr; S.leadPr=null;
+    if(pr&&(forced||Math.random()<pr.conf*0.85*(S.smart/100))){
+      const pm=bassMidi('R',pr.chord), cur=bassMidi('R',S.chord), push=forced||(S.bar%2===0)||Math.abs(pm-cur)<=1;
       const m=push?pm:pm+(pm>=cur?-1:1);                                                         // ou entra já na raiz nova, ou chega por semitom
       const bm=S.dynamic?(0.6+0.5*S.energy):0.85;
       cutBass(t); playBass(m,t+jit(),Math.min(1.05,0.9*bm),Math.max(0.1,stepDur*Math.round(spb/2)*0.9),bassType(st));
