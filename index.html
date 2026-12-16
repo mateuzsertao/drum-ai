@@ -1061,6 +1061,218 @@ body.locked #tabs{pointer-events:none;opacity:.55}
 #status{margin-top:12px;text-align:center;font:10px var(--mono);color:#8f8a80;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+
+<title>Drum AI</title>
+<style>
+/* Painel de pedaleira: LEDs de compasso, display, três knobs no alto, quatro botões, três knobs embaixo, dois footswitches */
+:root{
+  --bg:#0d0d0e; --case:#1d1d1f; --case2:#161617; --line:#38383c;
+  --fg:#ece8df; --dim:#8f8a80; --red:#d9442b; --led:#b4ff7a; --ledoff:#1d3d14;
+  --lcd:#0d1a0e; --lcdfg:#9dff62; --amber:#ffc24a;
+  --cond:"Arial Narrow","Roboto Condensed","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;overscroll-behavior-y:contain}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:8px max(12px,env(safe-area-inset-left,0px)) 48px max(12px,env(safe-area-inset-right,0px))}
+.wrap{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#status{font:12px var(--mono);color:var(--dim);text-align:center;overflow-wrap:anywhere}
+#status.ok{color:var(--lcdfg)} #status.bad{color:#ff7a6e}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,.knob:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.card{background:#171718;border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.lbl{font:11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.btn{background:#26262a;border:1px solid #47474d;border-radius:8px;padding:10px 14px;min-height:44px}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn:hover{border-color:var(--amber)}
+#boot{display:flex;flex-direction:column;gap:10px;position:fixed;left:12px;right:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:416px;margin:0 auto;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#boot p{display:none}
+#boot{padding:8px;gap:0}
+#boot .btn{padding:12px}
+
+/* ===== pedal ===== */
+.pedal{position:relative;border-radius:20px;padding:16px 14px 22px;border:1px solid #3d3d41;
+  background:
+   repeating-linear-gradient(112deg,rgba(255,255,255,.04) 0 1px,transparent 1px 23px),
+   repeating-linear-gradient(38deg,rgba(0,0,0,.28) 0 1px,transparent 1px 29px),
+   linear-gradient(#262628,#18181a);
+  box-shadow:inset 0 0 0 3px #0c0c0d,inset 0 2px 0 3px #2c2c30,0 24px 40px rgba(0,0,0,.6)}
+.pedal::before,.pedal::after{content:"";position:absolute;top:34%;width:7px;height:78px;background:#0a0a0b;border:1px solid #333;border-radius:3px}
+.pedal::before{left:-5px}.pedal::after{right:-5px}
+.ledrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.ledgrp{display:flex;gap:10px;align-items:flex-end}
+.ledc{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 10px var(--cond);letter-spacing:.08em;color:#cfcac0}
+.led{width:15px;height:15px;border-radius:50%;background:#16300f;box-shadow:inset 0 0 0 2px #08140506,inset 0 0 0 2px #0b1b07}
+.led.on{background:var(--led);box-shadow:0 0 10px 2px rgba(130,255,60,.55),inset 0 0 0 2px #3c7a22}
+.led.red{background:#3a1511}.led.red.on{background:#ff6a4d;box-shadow:0 0 10px 2px rgba(255,90,60,.6),inset 0 0 0 2px #8a2a1c}
+.partline{border-top:1px solid #6d6a63;margin-bottom:6px;position:relative;text-align:center}
+.partline span{position:relative;top:-8px;background:#202022;padding:0 6px;font:600 10px var(--cond);letter-spacing:.14em;color:#cfcac0}
+
+.lcd{margin-top:12px;background:var(--lcd);border:2px solid #050a05;border-radius:8px;padding:10px 12px;
+  box-shadow:inset 0 0 18px rgba(0,0,0,.8);color:var(--lcdfg);font-family:var(--mono)}
+.lcd .r1{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#chord{font-weight:700;font-size:clamp(2.2rem,11vw,3.2rem);line-height:1;text-shadow:0 0 8px rgba(130,255,60,.45);min-height:1em}
+.lcd .bp{text-align:right}
+#bpmnum{font-weight:700;font-size:clamp(1.6rem,8vw,2.2rem);line-height:1;font-variant-numeric:tabular-nums}
+.lcd small{display:block;font-size:11px;opacity:.75;letter-spacing:.06em}
+#notes,#sty{margin-top:6px;font-size:12px;opacity:.85;overflow-wrap:anywhere}
+#hist{font-size:11px;opacity:.55;margin-top:2px;overflow-wrap:anywhere}
+.steps{display:flex;gap:3px;margin-top:8px}
+.steps i{flex:1;height:7px;border-radius:2px;background:#10240f;border:1px solid #1f3d1c}
+.steps i.beat{background:#18361a}
+.steps i.now{background:var(--lcdfg);box-shadow:0 0 6px rgba(130,255,60,.7)}
+
+.krow{display:grid;gap:6px;align-items:end;margin-top:14px}
+.krow.top{grid-template-columns:1fr 1.3fr 1fr}
+.krow.bot{grid-template-columns:1fr 1fr 1fr}
+.knob{position:relative;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;border-radius:12px;min-width:0}
+.knob svg{width:100%;height:auto;display:block}
+#adj{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#1b1b1e;border-top:2px solid var(--amber);padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.7)}
+#adj .in{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#adj .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#adj .nm{font:700 15px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+#adj .vl{font:700 26px var(--cond);color:var(--amber)}
+#adj .row{display:flex;gap:10px;align-items:center}
+#adj .row .btn{width:56px;font-size:24px;padding:0;flex:none}
+#adjR{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--amber);touch-action:pan-x}
+.kwrap{position:relative;max-width:150px;margin:0 auto}
+.khit{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:grab}
+.kbody{fill:url(#kg);stroke:#000;stroke-width:1.5}
+.kknurl{fill:none;stroke:#3b3b40;stroke-width:5;stroke-dasharray:1.5 2.2}
+.kpt line{stroke:#f4f0e6;stroke-width:4.2;stroke-linecap:round}
+.dot{fill:var(--ledoff)}
+.dot.on{fill:var(--led);filter:drop-shadow(0 0 3px #86ff3c)}
+.klabel{display:block;font:700 15px var(--cond);letter-spacing:.04em;color:var(--fg);text-transform:uppercase;margin-top:-2px}
+.kval{display:block;font:11px var(--mono);color:var(--amber);min-height:1.2em;overflow-wrap:anywhere}
+
+.sws{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.sw{background:#242427;border:1px solid #4a4a50;border-radius:8px;padding:6px 2px 7px;min-height:48px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:700 10px var(--cond);letter-spacing:.06em;color:#d9d4c9}
+.sw .led{width:9px;height:9px}
+.sw:active{transform:translateY(1px)}
+.brand{margin-top:18px;text-align:center}
+.brand b{display:block;font:700 clamp(2.4rem,13vw,3.4rem)/1 var(--cond);letter-spacing:.02em;color:var(--red);text-transform:uppercase}
+.brand b sup{font-size:.42em;vertical-align:top;position:relative;top:.18em;margin-left:.04em}
+.brand span{font:600 clamp(.8rem,3.6vw,1rem) var(--cond);letter-spacing:.12em;color:#d9d4c9;text-transform:uppercase}
+.foots{display:flex;justify-content:space-between;align-items:flex-end;margin-top:16px;padding:0 6px}
+.fcol{display:flex;flex-direction:column;align-items:center;gap:8px}
+.fcol .t{font:700 15px var(--cond);letter-spacing:.06em;color:var(--fg)}
+.fmid{display:flex;flex-direction:column;align-items:center;gap:6px;width:78px;margin-bottom:2px}
+.fmid .knob{width:58px}
+#kLoop .klabel{font-size:10px;letter-spacing:.02em;white-space:nowrap}
+#kLoop .kval{font-size:9px}
+.fillmini{touch-action:manipulation;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font:700 11px var(--cond);letter-spacing:.08em;color:var(--fg);background:#262629;border:1px solid #4a4a50;border-radius:14px;padding:7px 10px;min-height:30px}
+.fillmini.down{background:var(--amber);color:#1a1405}
+.led.red.blink{animation:lpb .5s steps(2,start) infinite}
+@keyframes lpb{50%{background:#ff6a4d;box-shadow:0 0 10px 2px rgba(255,90,60,.6)}}
+.led.red.play{background:#72d28f;box-shadow:0 0 10px 2px rgba(114,210,143,.6),inset 0 0 0 2px #2a6a3a}
+.led.red.has{background:#6a4d12}
+.foot{touch-action:manipulation;-webkit-touch-callout:none;width:84px;height:84px;border:0;padding:0;background:transparent;-webkit-tap-highlight-color:transparent}
+.foot i{display:block;width:100%;height:100%;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);
+  background:linear-gradient(145deg,#d8d8d4,#7e7e7a 55%,#bdbdb8);display:grid;place-items:center}
+.foot i::after{content:"";width:66%;height:66%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f2f2ee,#9c9c97 55%,#5a5a56);box-shadow:inset 0 0 0 3px #4a4a46,0 2px 3px rgba(0,0,0,.5)}
+.foot:active i,.foot.down i{transform:scale(.95);filter:brightness(.9)}
+
+/* ===== resto ===== */
+details.card summary{cursor:pointer;font-weight:600;min-height:32px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px}
+.opts label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+.opts select{background:#26262a;border:1px solid #47474d;border-radius:8px;padding:9px;min-height:44px;color:var(--fg)}
+.opts input[type=range]{width:100%;accent-color:var(--red)}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.snd{display:grid;gap:10px;margin-top:10px}
+.snd .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.snd select{flex:1;min-width:150px;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:9px;min-height:44px;color:var(--fg)}
+.snd .st{font:12px var(--mono);color:var(--dim);overflow-wrap:anywhere}
+.note{font-size:12px;color:var(--dim);margin:8px 0 0}
+.kbd{position:relative;height:120px;display:flex;touch-action:none;user-select:none;-webkit-user-select:none;margin-top:8px}
+.key{touch-action:none}
+.key.w{flex:1;background:#e9e1d4;border:1px solid #1a1612;border-radius:0 0 5px 5px}
+.key.w.dn{background:var(--amber)}
+.key.b{position:absolute;top:0;height:62%;width:4.6%;transform:translateX(-50%);background:#171310;border:1px solid #000;border-radius:0 0 4px 4px;z-index:2}
+.key.b.dn{background:var(--red)}
+
+#topbar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#topbar #status{flex:1;text-align:left;min-width:0}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
+.btn.on{background:var(--amber);color:#1a1405;border-color:var(--amber)}
+#layerText{flex:1;min-width:180px}
+.presetbar{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.presetbar select{min-width:0;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:8px;min-height:44px;color:var(--fg)}
+.presetbar .btn{min-width:44px;min-height:44px}
+.zrow input[type=text]{flex:1;min-width:160px;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:10px;min-height:44px;color:var(--fg)}
+.pvsum{display:block;color:var(--dim);font-size:11px}
+.libitem.cur{border-color:var(--amber)}
+.bbtns{display:flex;gap:8px;flex-wrap:wrap}
+#btnLock{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#btnLock.holding{color:#ff6a4d;background-image:linear-gradient(90deg,rgba(255,106,77,.55),rgba(255,106,77,.55));background-repeat:no-repeat;background-size:0 100%;animation:lk .7s linear forwards}
+@keyframes lk{to{background-size:100% 100%}}
+#btnLock .led{background:#3a2c0a;box-shadow:inset 0 0 0 2px #1a1405}
+body.locked #btnLock .led{background:var(--amber);box-shadow:0 0 10px 2px rgba(255,194,74,.6)}
+body.locked .wrap,body.locked .wrap *{pointer-events:none}
+body.locked #btnLock,body.locked #btnLock *{pointer-events:auto}
+body.locked #layerBanner,body.locked #layerBanner *{pointer-events:auto}
+.banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:416px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.6);background:#3a2a0a;border:1px solid var(--amber);color:var(--amber);border-radius:10px;padding:10px 12px;font:13px var(--mono)}
+.layerbtn{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 2px;font:600 10px var(--cond);letter-spacing:.08em;color:#cfcac0;min-width:54px;min-height:44px}
+[data-ctrl]{position:relative}
+[data-ctrl].mapped::after{content:attr(data-map);position:absolute;top:-2px;right:0;font:700 9px var(--mono);background:#72d28f;color:#06210f;border-radius:4px;padding:1px 4px;pointer-events:none;z-index:3}
+body.layer [data-ctrl]{outline:2px dashed #ffc24a;outline-offset:3px}
+body.layer [data-ctrl].mapped{outline-color:#72d28f}
+body.layer [data-ctrl].sel{outline:3px solid #ffc24a;box-shadow:0 0 14px rgba(255,194,74,.7)}
+.lcd .hd{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.lcd .hd button{background:#10240f;border:1px solid #2c5a28;color:var(--lcdfg);font:700 12px var(--mono);border-radius:6px;padding:6px 9px;min-height:32px;cursor:pointer}
+.lcd .hd button:hover{border-color:var(--lcdfg)}
+#zone{margin-top:2px;font-size:11px;opacity:.7;overflow-wrap:anywhere}
+.zrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.zrow select{flex:1;min-width:200px;background:#26262a;border:1px solid #47474d;border-radius:8px;padding:9px;min-height:44px;color:var(--fg)}
+.fxg{display:grid;grid-template-columns:1fr;gap:12px;margin:8px 0}
+.fxb{display:flex;flex-direction:column;gap:6px}
+.fxr{display:grid;grid-template-columns:64px 1fr 34px;align-items:center;gap:8px;font-size:13px}
+.fxr input{width:100%;accent-color:var(--red);min-width:0}
+.fxr em{font-style:normal;text-align:right;opacity:.75;font-variant-numeric:tabular-nums}
+.zrow input[type=range]{flex:1;min-width:140px;accent-color:var(--red)}
+#splitName{font:700 18px var(--mono);min-width:3ch;text-align:right;color:var(--amber)}
+.key.w.solo{background:#c9d3ec}
+.key.b.solo{background:#222b4a}
+.liblist{display:flex;flex-direction:column;gap:8px}
+.libitem{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px}
+.libitem .nm{min-width:0;overflow-wrap:anywhere;font-size:14px}
+.libitem small{display:block;color:var(--dim);font-size:11px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.maplist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.maprow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.maprow.sel{border-color:var(--amber)}
+.maprow .mt{min-width:0}
+.maprow .mn{display:block;font-size:14px}
+.maprow .mv{display:block;font:11px var(--mono);color:var(--dim)}
+.pedalwrap{position:relative}
+.kbtop{margin:0 0 6px}
+.kbtog{display:block;margin:0 0 4px auto;background:#23211c;color:#c9c5b8;border:1px solid #3a372f;border-radius:14px;padding:3px 12px;font:11px var(--mono);cursor:pointer}
+.kbbox .kbd{height:76px;margin-top:0}
+.kbtop.off .kbbox{display:none}
+/* ---- abas (menu inferior) ---- */
+.tab{display:none;flex-direction:column;gap:14px}
+.tab.on{display:flex}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;gap:0;background:#141416;border-top:1px solid #2a2a2e;padding:0 max(8px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-right,0px))}
+#tabs .tb{flex:1;max-width:110px;background:none;border:0;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px 6px;min-height:54px;font:600 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tabs .tb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs .tb.on{color:var(--amber)}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))!important}
+body.locked #tabs{pointer-events:none;opacity:.55}
+
+.pedal{transform-origin:top center}
+.pvrow{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;margin-bottom:8px}
+.pvrow button{background:#10240f;border:1px solid #2c5a28;color:var(--lcdfg);border-radius:6px;min-width:34px;min-height:32px;font:700 12px var(--mono);cursor:pointer;padding:0 8px}
+.pvrow button:disabled{opacity:.35;cursor:default}
+.pvrow select{min-width:0;background:#0a160b;border:1px solid #2c5a28;color:var(--lcdfg);border-radius:6px;padding:5px 8px;min-height:32px;font:12px var(--mono)}
+#status{margin-top:12px;text-align:center;font:10px var(--mono);color:#8f8a80;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1139,7 +1351,7 @@ body.locked #tabs{pointer-events:none;opacity:.55}
       <div class="fmid"><div id="kLoop" data-ctrl="loopVol"></div><button class="fillmini" id="ftFill" data-ctrl="fill" aria-label="Virada. Segurar faz paradinha">VIRADA</button></div>
       <div class="fcol"><div class="led red" id="pLed"></div><button class="foot" id="ftBand" data-ctrl="band" aria-label="Iniciar ou parar a banda"><i></i></button><span class="t">BANDA</span></div>
     </div>
-    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v31.2</div>
+    <div id="status">MIDI desligado</div><div id="ver" style="text-align:center;font:10px var(--mono);color:#55524b;margin-top:2px">Drum AI+ v32</div>
   </div>
   </div>
 
@@ -1419,27 +1631,29 @@ const STYLES={
   pagode:{tt:true,fx:['syncop','roll'],n:'Pagode',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'x...X...x...X...',rim:'x.x..x.x..x.x..x',hat:'xgxgxgxgxgxgxgxg'},b:'R..r..F.R..r..F.'},
   bossa:{tt:true,fx:['sparse','syncop'],n:'Bossa nova',beats:4,steps:16,sw:false,bg:0.85,bt:'upright',t:{kick:'X.....x.X.....x.',rim:'x..x..x...x..x..',hat:'x.x.x.x.x.x.x.x.'},b:'R.....F.R.....F.'},
   sertanejo:{fx:['snare','cascade'],n:'Sertanejo',beats:4,steps:16,sw:false,ghost:true,kvar:true,bg:0.8,bt:'finger',t:{kick:'X.....x.X.....x.',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R.....R.F.....R.'},
-  arrocha:{fx:['sparse','cascade'],xs:true,n:'Arrocha',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',t:{kick:'X..x....X..x....',rim:'....x.......x...',hat:'x.x.x.x.x.x.x.x.'},b:'R..r....R..F....'},
-  baiao:{tt:true,fx:['syncop','flam'],n:'Baião',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'X..xX...X..xX...',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R..rF...R..rF...'},
-  xote:{tt:true,fx:['syncop','flam'],n:'Xote',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'X..x..x.X..x..x.',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R..r..F.R..r..F.'},
-  forro:{tt:true,fx:['syncop','snare','flam'],n:'Forró pé-de-serra',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'X...x.x.X...x.x.',rim:'..x...x...x...x.',hat:'xgogxgogxgogxgog'},b:'R...F.R.R...F.R.'},
+  arrocha:{lead:true,fx:['sparse','cascade'],xs:true,n:'Arrocha',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',t:{kick:'X..x....X..x....',rim:'....x.......x...',hat:'x.x.x.x.x.x.x.x.'},b:'R..r....R..F....'},
+  baiao:{fo:true,lead:true,tt:true,fx:['syncop','flam'],n:'Baião',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'X..xX...X..xX...',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R..rF...R..rF...'},
+  xote:{fo:true,lead:true,tt:true,fx:['syncop','flam'],n:'Xote',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'X..x..x.X..x..x.',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R..r..F.R..r..F.'},
+  forro:{fo:true,lead:true,tt:true,fx:['syncop','snare','flam'],n:'Forró pé-de-serra',beats:4,steps:16,sw:false,bg:0.6,bt:'finger',t:{kick:'X...x.x.X...x.x.',rim:'..x...x...x...x.',hat:'xgogxgogxgogxgog'},b:'R...F.R.R...F.R.'},
   romantico:{tt:true,fx:['sparse','syncop'],xs:true,n:'Forró romântico',beats:4,steps:16,sw:false,bg:0.85,bt:'finger',t:{kick:'X..x..x.X..x....',rim:'....x.......x...',hat:'xgxgxgxgxgxgxgxg'},b:'R.....F.R.......'},
-  corinho:{push:true,tt:true,fx:['syncop','roll','mix'],n:'Corinho de fogo',beats:4,steps:16,sw:false,bg:0.65,bt:'finger',fk:['snare','mix'],t:{kick:'X.x.X.x.X.x.X.x.',rim:'..x...x...x...x.',hat:'xgogxgogxgogxgog'},b:'R.R.F.R.R.R.F.R.'},
+  corinho:{fo:true,lead:true,push:true,tt:true,fx:['syncop','roll','mix'],n:'Corinho de fogo',beats:4,steps:16,sw:false,bg:0.65,bt:'finger',fk:['snare','mix'],t:{kick:'X.x.X.x.X.x.X.x.',rim:'..x...x...x...x.',hat:'xgogxgogxgogxgog'},b:'R.R.F.R.R.R.F.R.'},
   universitario:{fx:['syncop','roll'],n:'Forró universitário',beats:4,steps:16,sw:false,ghost:true,kvar:true,bg:0.7,bt:'finger',t:{kick:'X...X...X...X...',snare:'....X.......X...',hat:'xgogxgogxgogxgog'},b:'R.R.R.R.R.R.R.R.'},
   louvor:{push:true,lead:true,fx:['roll','cascade','mix'],n:'Louvor animado',beats:4,steps:16,sw:false,ghost:true,kvar:true,bg:0.8,bt:'pick',t:{kick:'X.....x.X.x.....',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.F.'},
   intenso:{push:true,lead:true,fx:['roll','cascade','mix'],n:'Louvor intenso',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',t:{kick:'X.x.X...X.x.X...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.xo'},b:'R.R.R.R.R.R.R.R.'},
-  pentecostal:{push:true,lead:true,fx:['roll','cascade','flam'],n:'Pentecostal agitado',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',fk:['snare','mix'],t:{kick:'X...X...X...X...',snare:'x.x.X.x.x.x.X.x.',ride:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.R.'},
-  worship:{lead:true,fx:['sparse','cascade'],xs:true,n:'Worship',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','mix'],t:{kick:'X.....x.X.......',snare:'........X.......',hat:'x.x.x.x.x.x.x.xo',tl:'g.......g.......'},b:'R.......R.....F.'},
-  adoracao:{lead:true,fx:['sparse','cascade'],xs:true,n:'Adoração',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.....x...x.....',snare:'........X.......',hat:'x.g.x.g.x.g.x.g.'},b:'R.......r...F...'},
+  pentecostal:{drv:true,push:true,lead:true,fx:['roll','cascade','flam'],n:'Pentecostal agitado',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'pick',fk:['snare','mix'],t:{kick:'X...X...X...X...',snare:'x.x.X.x.x.x.X.x.',ride:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.R.'},
+  worship:{swell:true,oc:true,lead:true,fx:['sparse','cascade'],xs:true,n:'Worship',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','mix'],t:{kick:'X.....x.X.......',snare:'........X.......',hat:'x.x.x.x.x.x.x.xo',tl:'g.......g.......'},b:'R.......R.....F.'},
+  adoracao:{swell:true,oc:true,lead:true,fx:['sparse','cascade'],xs:true,n:'Adoração',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.....x...x.....',snare:'........X.......',hat:'x.g.x.g.x.g.x.g.'},b:'R.......r...F...'},
   gospel:{push:true,lead:true,fx:['cascade','roll','flam'],n:'Gospel 12/8',beats:4,steps:12,sw:false,bg:0.9,bt:'finger',fk:['toms','mix'],t:{kick:'X..x..X.....',snare:'...X.....X..',hat:'xgxxgxxgxxgx'},b:'R..r..F..r..'},
   hino:{fx:['sparse','snare'],xs:true,n:'Hino congregacional',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.......',rim:'....x.......x...',hat:'x...x...x...x...'},b:'R...F...R...F...'},
   valsa:{tt:true,xs:true,n:'Valsa 3/4',beats:3,steps:12,sw:false,bg:0.9,bt:'finger',fk:['sparse','toms'],t:{kick:'X...........',rim:'....x...x...',hat:'x.x.x.x.x.x.'},b:'R...F...F...'},
   seis8:{tt:true,xs:true,n:'Balada 6/8',beats:2,steps:6,sw:false,bg:0.95,bt:'finger',fk:['sparse','toms'],t:{kick:'X.....',snare:'...X..',hat:'xgxxgx'},b:'R..F..'},
-  corinho2:{push:true,tt:true,fx:['syncop','roll','cascade'],n:'Corinho de fogo 2 (pegado)',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'finger',fk:['snare','mix'],t:{kick:'X..xX..xX..xX..x',rim:'..x...x...x...x.',hat:'xoxxxoxxxoxxxoxx'},b:'R.R.F.R.R.R.F.R.'},
-  corinholento:{tt:true,fx:['syncop','mix'],n:'Corinho de fogo lento',beats:4,steps:16,sw:false,bg:0.8,bt:'finger',fk:['toms','mix'],t:{kick:'X...x...X...x.x.',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R...R.F.R...R.F.'},
+  corinho2:{fo:true,lead:true,push:true,tt:true,fx:['syncop','roll','cascade'],n:'Corinho de fogo 2 (pegado)',beats:4,steps:16,sw:false,ghost:true,bg:0.7,bt:'finger',fk:['snare','mix'],t:{kick:'X..xX..xX..xX..x',rim:'..x...x...x...x.',hat:'xoxxxoxxxoxxxoxx'},b:'R.R.F.R.R.R.F.R.'},
+  corinholento:{fo:true,lead:true,tt:true,fx:['syncop','mix'],n:'Corinho de fogo lento',beats:4,steps:16,sw:false,bg:0.8,bt:'finger',fk:['toms','mix'],t:{kick:'X...x...X...x.x.',rim:'..x...x...x...x.',hat:'x.x.x.x.x.x.x.x.'},b:'R...R.F.R...R.F.'},
   hinoharpa:{fx:['snare','roll'],xs:true,n:'Hino marcado (Harpa)',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',fk:['snare','sparse'],t:{kick:'X...X...X...X...',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.x.'},b:'R...R...F...R...'},
   hinofesta:{fx:['roll','cascade','snare'],n:'Hino festivo',beats:4,steps:16,sw:false,ghost:true,bg:0.8,bt:'finger',fk:['snare','mix'],t:{kick:'X.x.X.x.X.x.X.x.',snare:'....X.......X...',hat:'x.x.x.x.x.x.x.xo'},b:'R.R.F.R.R.R.F.R.'},
-  adoracao2:{lead:true,fx:['sparse','cascade','roll'],xs:true,n:'Adoração crescente',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.x.....',snare:'........X.......',ride:'x.x.x.x.x.x.x.x.'},b:'R.......R...F...'},
+  adoracao2:{swell:true,oc:true,lead:true,fx:['sparse','cascade','roll'],xs:true,n:'Adoração crescente',beats:4,steps:16,sw:false,bg:1,bt:'finger',fk:['toms','sparse'],t:{kick:'X.......X.x.....',snare:'........X.......',ride:'x.x.x.x.x.x.x.x.'},b:'R.......R...F...'},
+  pente2:{drv:true,lead:true,fx:['roll','cascade','flam'],n:'Corinho pentecostal (motor 16)',beats:4,steps:16,sw:false,bg:0.7,bt:'pick',fk:['snare','mix'],t:{kick:'X.......X...x...',snare:'g.g.g.X.g.g.X.g.',hat:'x.x.x.x.x.x.x.x.'},b:'R.R.R.R.R.R.R.R.'},
+  arrocha2:{lead:true,fx:['sparse','cascade'],xs:true,n:'Arrocha 66 (bumbo em todos os tempos)',beats:4,steps:16,sw:false,bg:0.9,bt:'finger',t:{kick:'X...x.x.X...x.x.',rim:'....x.......x...',hat:'x.xgx.xgx.xgx.xg'},b:'R.......R...F...'},
   marcha:{tt:true,fx:['roll','snare'],n:'Marcha 2/4',beats:2,steps:8,sw:false,bg:0.8,bt:'finger',fk:['snare','sparse'],t:{kick:'X...X...',rim:'..x...x.',hat:'x.x.x.x.'},b:'R...F...'}
 };
 const GENRES=[
@@ -1449,9 +1663,9 @@ const GENRES=[
   {n:'Jazz/Blues',styles:['shuffle','jazz']},
   {n:'Reggae',styles:['reggae','reggae2','ska']},
   {n:'Country',styles:['country','folk']},
-  {n:'Brasil',styles:['samba','pagode','bossa','sertanejo','arrocha']},
+  {n:'Brasil',styles:['samba','pagode','bossa','sertanejo','arrocha','arrocha2']},
   {n:'Forró',styles:['forro','romantico','corinho','corinho2','corinholento','universitario','baiao','xote']},
-  {n:'Louvor',styles:['louvor','intenso','pentecostal','worship','adoracao','adoracao2','gospel']},
+  {n:'Louvor',styles:['louvor','intenso','pentecostal','worship','adoracao','adoracao2','gospel','pente2']},
   {n:'Hinos',styles:['hino','hinoharpa','hinofesta','valsa','seis8','marcha']}
 ];
 // ---- Perfil de cada gênero para o Smart (camada extra: não troca o ritmo base, só decide o que muda com a intensidade) ----
@@ -1648,11 +1862,27 @@ function planBar(o){
     else if(pb===3&&rnd()<0.55*amt){ const a=n-perB, b=n-halfB; if(a>0&&arr[a]==='.') arr[a]='T'; if(b>a&&arr[b]==='.') arr[b]='F'; }   // corrida de subida para o próximo acorde
     if(o.learn) for(let i=1;i<n;i++) if(arr[i]==='.'&&i%perB!==0&&o.learn[i]>=0.55&&rnd()<amt) arr[i]='r';        // acompanha o seu ritmo
   }
+  if(amt>0&&n===16&&!st.walk){
+    if(st.drv&&(E>0.55||o.section==='B')){                                  // corinho pentecostal: baixo em "motor", a mesma nota em quase todas as semicolcheias (500 Graus / De Madrugada)
+      const dens=0.78+0.2*amt;
+      for(let i=0;i<n;i++){ if(i%4===0||rnd()<dens) arr[i]=(i===0||i===8||i===12)?'R':(arr[i]==='.'||arr[i]==='r'?'r':arr[i]); }
+    }
+    if(st.fo){                                                                // forró: uma frase por compasso (raiz, antecipação no "e" do 2, quinta no 3 e 4)
+      const v=rnd();
+      if(v<0.4*amt){ if(arr[6]==='.') arr[6]='r'; if(arr[8]==='.'||arr[8]==='r') arr[8]='F'; if(arr[12]==='.') arr[12]='f'; }
+      else if(v<0.7*amt){ if(o.bar%4===2&&rnd()<0.5&&arr[0]==='R') arr[0]='O'; if(arr[6]==='.') arr[6]='r'; if(arr[10]==='.') arr[10]='f'; if(arr[12]==='.'||arr[12]==='r') arr[12]='F'; }
+    }
+  }
+  if(amt>0&&st.oc&&n===16&&arr[8]==='R'&&rnd()<0.28*amt*(0.4+E)) arr[8]='O';  // adoração: salto de oitava no tempo 3
   const idx=[]; for(let i=0;i<n;i++) if(arr[i]!=='.') idx.push(i);
   idx.forEach((i,k)=>{
     const c=arr[i], nxt=k+1<idx.length?idx[k+1]:n;
     bass[i]={d:c.toUpperCase(),v:c===c.toUpperCase()?1:0.7,len:nxt-i};
   });
+  if(amt>0&&st.swell){                                                       // balada/adoração: bateria mínima no verso, cheia no refrão (Consagração, Diz)
+    const stg=(o.section==='B'||E>0.72)?3:(E>0.45?2:1), f=[0,0.6,0.85,1.12][stg];
+    for(let i=0;i<n;i++) for(const e of drums[i]) e.v=Math.max(0.12,Math.min(1.15,e.v*(1-(1-f)*amt)));
+  }
   const plan={drums,bass,fillFrom:-1};
   addFill(plan,o,!!o.manualFill||!!o.breakNow);
   fillBass(plan,n,spb);
@@ -1851,7 +2081,7 @@ const KITD={
 const KIT_LIST=[['auto','Automático (combina com o ritmo)'],['std','Padrão'],['ac','Acústica natural'],['rock','Rock pesado'],['forro','Forró (zabumba, caixa seca e triângulo)'],['suave','Suave (louvor e adoração)'],['jazz','Escovinha (jazz e bossa)'],['e808','Eletrônica 808'],['e909','Eletrônica 909 (dance)']];
 const KIT_BY_STYLE={forro:'forro',romantico:'forro',corinho:'forro',corinho2:'forro',corinholento:'forro',universitario:'forro',baiao:'forro',xote:'forro',
   worship:'suave',adoracao:'suave',adoracao2:'suave',gospel:'suave',balada:'suave',seis8:'suave',valsa:'suave',
-  louvor:'ac',intenso:'rock',pentecostal:'rock',hino:'ac',hinoharpa:'ac',hinofesta:'ac',marcha:'ac',
+  louvor:'ac',intenso:'rock',pentecostal:'rock',pente2:'rock',arrocha2:'ac',hino:'ac',hinoharpa:'ac',hinofesta:'ac',marcha:'ac',
   rock:'rock',punk:'rock',metal:'rock',indie:'ac',meiotempo:'ac',pop:'ac',acustico:'ac',dance:'e909',disco:'e909',funk:'ac',rnb:'ac',hiphop:'e808',
   shuffle:'ac',jazz:'jazz',bossa:'jazz',country:'ac',folk:'ac',samba:'ac',pagode:'ac',sertanejo:'ac',arrocha:'ac',reggae:'ac',reggae2:'ac',ska:'ac'};
 function kitKey(){ const k=S.kitSel||'auto'; return k==='auto'?(KIT_BY_STYLE[styleKey()]||'std'):k; }
@@ -2416,7 +2646,7 @@ function learnPulse(){
 }
 // Travamento rápido: o intervalo entre o 1º e o 2º acorde dá o andamento.
 // O acorde pode cair a 1/2, 1, 2 ou 4 tempos de distância; escolhemos o candidato mais plausível.
-const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,reggae2:78,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,hinoharpa:92,hinofesta:108,corinho2:170,corinholento:108,adoracao2:64,valsa:90,seis8:66,marcha:110};
+const STYLE_TEMPO={rock:120,indie:120,meiotempo:85,punk:165,metal:150,pop:105,balada:72,acustico:90,dance:124,funk:105,disco:118,rnb:90,hiphop:90,shuffle:100,jazz:120,reggae:80,reggae2:78,ska:140,country:110,folk:100,samba:100,pagode:95,bossa:120,sertanejo:95,arrocha:80,baiao:110,xote:100,forro:120,romantico:85,corinho:140,universitario:130,louvor:105,intenso:125,pentecostal:135,worship:72,adoracao:68,gospel:66,hino:80,hinoharpa:92,hinofesta:108,corinho2:170,corinholento:108,pente2:168,arrocha2:66,adoracao2:64,valsa:90,seis8:66,marcha:110};
 function pickBeatBpm(d,cur){
   const prior=STYLE_TEMPO[(S.pend?GENRES[S.pend.g].styles[Math.min(S.pend.s,GENRES[S.pend.g].styles.length-1)]:styleKey())]||105;
   let best=null;
